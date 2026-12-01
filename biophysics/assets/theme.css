@@ -1,0 +1,180 @@
+/* theme.css — teal dark theme for «مروری بر مسأله ی آگاهی» (reveal.js 5) */
+/* Fonts come from fonts.css (Arad inlined as base64). */
+
+:root {
+  --bg: #0a2e2a;
+  --bg2: #0d3a34;
+  --teal: #14b8a6;
+  --teal-bright: #2dd4bf;
+  --teal-soft: #5eead4;
+  --ink: #e8f5f2;
+  --muted: #9fc6bd;
+  --card: rgba(255, 255, 255, 0.06);
+  --card-line: rgba(94, 234, 212, 0.22);
+}
+
+* { box-sizing: border-box; }
+
+html, body { background: var(--bg); }
+
+#bg-net {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.9;
+}
+#sand {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.reveal {
+  font-family: 'Arad', Tahoma, sans-serif;
+  color: var(--ink);
+  background: transparent;
+  z-index: 1;
+}
+.reveal .slides { text-align: right; }
+.reveal .slides section { background: transparent; }
+
+.reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+  font-family: 'Arad', Tahoma, sans-serif;
+  color: var(--teal-soft);
+  font-weight: 800;
+  line-height: 1.5;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.reveal h1 { font-size: 2.1em; font-weight: 900; }
+.reveal h2 { font-size: 1.5em; }
+.reveal h3 { font-size: 1.15em; color: var(--teal-bright); }
+.reveal p, .reveal li {
+  font-size: 0.85em;
+  line-height: 2;
+  color: var(--ink);
+}
+.reveal .muted { color: var(--muted); }
+.reveal strong { color: var(--teal-soft); font-weight: 700; }
+.reveal a { color: var(--teal-bright); }
+.reveal .ltr { direction: ltr; unicode-bidi: embed; font-family: Georgia, 'Times New Roman', serif; }
+.reveal blockquote {
+  background: var(--card);
+  border-right: 4px solid var(--teal);
+  border-left: none;
+  padding: 0.6em 0.9em;
+  font-size: 0.8em;
+  line-height: 2;
+  box-shadow: none;
+  text-align: right;
+}
+.reveal blockquote p { margin: 0; }
+.reveal blockquote footer {
+  font-size: 0.8em;
+  color: var(--muted);
+  margin-top: 0.4em;
+  line-height: 1.9;
+}
+.reveal .defbox {
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 14px;
+  padding: 0.7em 1em;
+  text-align: right;
+}
+.reveal .defbox .deflabel {
+  color: var(--teal-bright);
+  font-weight: 700;
+  font-size: 0.75em;
+  margin-bottom: 0.3em;
+}
+.reveal .defbox p { margin: 0; }
+.reveal .kicker {
+  color: var(--teal-bright);
+  font-size: 0.65em;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.reveal .slide-no {
+  position: absolute;
+  top: 0.4em;
+  inset-inline-start: 0.6em;
+  color: var(--muted);
+  font-size: 0.6em;
+}
+
+/* cover */
+.cover .bismillah {
+  font-size: 1.05em;
+  color: var(--teal-soft);
+  margin-bottom: 0.9em;
+  font-weight: 700;
+}
+.cover h1 { margin: 0.15em 0 0.2em; }
+.cover .subtitle {
+  color: var(--muted);
+  font-size: 0.85em;
+  line-height: 2;
+}
+.cover .names {
+  margin-top: 1.2em;
+  font-size: 0.9em;
+  line-height: 2.1;
+}
+.cover .names b { color: var(--ink); }
+.cover .names span { color: var(--muted); font-size: 0.85em; }
+
+/* table of contents */
+.toc { text-align: right; }
+.toc ol {
+  list-style: none;
+  margin: 0.6em 0 0;
+  padding: 0;
+  font-size: 0.8em;
+  line-height: 2.3;
+}
+.toc ol li::before {
+  content: attr(data-n);
+  display: inline-block;
+  width: 1.7em;
+  height: 1.7em;
+  line-height: 1.7em;
+  text-align: center;
+  border-radius: 50%;
+  background: rgba(45, 212, 191, 0.16);
+  color: var(--teal-soft);
+  font-size: 0.8em;
+  margin-inline-end: 0.6em;
+  font-weight: 700;
+}
+.toc ol li small { color: var(--muted); }
+
+/* two verdicts */
+.verdicts {
+  display: flex;
+  gap: 0.8em;
+  margin-top: 0.8em;
+}
+.verdicts .v {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 14px;
+  padding: 0.7em 0.9em;
+  font-size: 0.8em;
+  line-height: 2;
+}
+.verdicts .v b { display: block; color: var(--teal-soft); margin-bottom: 0.2em; }
+
+/* reveal.js chrome */
+.reveal .progress { background: rgba(255, 255, 255, 0.12); height: 4px; }
+.reveal .progress span { background: var(--teal-bright); }
+.reveal .slide-number {
+  background: rgba(10, 46, 42, 0.75);
+  color: var(--teal-soft);
+  font-family: 'Arad', Tahoma, sans-serif;
+}
+.reveal .controls { color: var(--teal-bright); }
+.reveal .controls button { color: var(--teal-bright); }

@@ -1,0 +1,219 @@
+/* player.css — icon-only video player (teal), with fullscreen + transcript */
+.vplayer {
+  direction: rtl;
+  text-align: right;
+  background: #06231f;
+  border: 1px solid rgba(94, 234, 212, 0.25);
+  border-radius: 16px;
+  overflow: hidden;
+  max-width: 1060px;
+  margin: 0 auto;
+}
+.vplayer .vp-stage {
+  position: relative;
+  background: #000;
+  aspect-ratio: 16 / 9;
+}
+.vplayer .vp-stage video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.vplayer .vp-sub {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  transform: translateX(-50%);
+  max-width: 88%;
+  text-align: center;
+  font-size: clamp(15px, 2.4vw, 24px);
+  line-height: 1.9;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.8);
+  pointer-events: none;
+  padding: 0 0.4em;
+}
+.vplayer.subs-off .vp-sub { display: none; }
+.vplayer .vp-bigplay {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(20, 184, 166, 0.92);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.vplayer .vp-bigplay:hover { transform: scale(1.07); background: #14b8a6; }
+.vplayer .vp-bigplay svg { width: 40px; height: 40px; }
+.vplayer.playing .vp-bigplay { display: none; }
+
+/* controls — icon only, no text labels */
+.vplayer .vp-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  background: #0a2e2a;
+}
+.vplayer .vp-controls button {
+  background: transparent;
+  border: none;
+  color: #c9e8e2;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.vplayer .vp-controls button:hover { background: rgba(94, 234, 212, 0.14); color: #5eead4; }
+.vplayer .vp-controls button.on { color: #5eead4; background: rgba(94, 234, 212, 0.16); }
+.vplayer .vp-controls button svg { width: 21px; height: 21px; }
+.vplayer .vp-speed {
+  width: auto !important;
+  min-width: 44px;
+  font-family: 'Arad', Tahoma, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 6px;
+}
+.vplayer .vp-time {
+  font-size: 13px;
+  color: #9fc6bd;
+  white-space: nowrap;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+.vplayer .vp-progress {
+  direction: ltr;
+  position: relative;
+  flex: 1;
+  height: 22px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+.vplayer .vp-progress .vp-track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.vplayer .vp-buffered {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 0;
+  background: rgba(255, 255, 255, 0.28);
+}
+.vplayer .vp-played {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 0;
+  background: #2dd4bf;
+}
+.vplayer .vp-knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #5eead4;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.vplayer .vp-progress:hover .vp-knob { opacity: 1; }
+.vplayer .vp-vol {
+  width: 74px;
+  accent-color: #2dd4bf;
+  cursor: pointer;
+}
+.vplayer .vp-speedmenu {
+  position: absolute;
+  bottom: 52px;
+  inset-inline-end: 8px;
+  background: #0d3a34;
+  border: 1px solid rgba(94, 234, 212, 0.3);
+  border-radius: 10px;
+  padding: 4px;
+  display: none;
+  flex-direction: column;
+  z-index: 5;
+}
+.vplayer .vp-speedmenu.open { display: flex; }
+.vplayer .vp-speedmenu button {
+  width: 100%;
+  text-align: center;
+  font-family: 'Arad', Tahoma, sans-serif;
+  font-size: 14px;
+  padding: 6px 14px;
+  color: #c9e8e2;
+}
+.vplayer .vp-speedmenu button.on { color: #5eead4; }
+
+/* transcript — the cue list the user loved */
+.vplayer .vp-transcript {
+  max-height: 172px;
+  overflow-y: auto;
+  padding: 6px 10px 10px;
+  background: #082825;
+  border-top: 1px solid rgba(94, 234, 212, 0.16);
+  scrollbar-width: thin;
+  scrollbar-color: #14b8a6 transparent;
+}
+.vplayer .vp-transcript button {
+  display: block;
+  width: 100%;
+  text-align: right;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-family: 'Arad', Tahoma, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: #b9d9d2;
+  cursor: pointer;
+}
+.vplayer .vp-transcript button:hover { background: rgba(94, 234, 212, 0.1); color: #e8f5f2; }
+.vplayer .vp-transcript button.active {
+  background: rgba(45, 212, 191, 0.18);
+  color: #5eead4;
+}
+.vplayer .vp-transcript button .t {
+  color: #6fa89e;
+  font-size: 12px;
+  margin-inline-end: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.vplayer .vp-transcript button.active .t { color: #5eead4; }
+
+/* fullscreen: the whole player (video + controls + transcript) goes full */
+.vplayer:fullscreen {
+  border-radius: 0;
+  border: none;
+  max-width: none;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+.vplayer:fullscreen .vp-stage { flex: 1; aspect-ratio: auto; min-height: 0; }
+.vplayer:fullscreen .vp-transcript { max-height: 26vh; }
+.vplayer:fullscreen .vp-sub { font-size: clamp(18px, 3.2vw, 34px); }
