@@ -351,6 +351,50 @@ html.mobile-stack #slide-count { display: none; }
 .cover .names b { color: var(--ink); }
 .cover .names span { color: var(--muted); font-size: 0.85em; }
 
+/* Slide image: a wide banner at the foot of the card (every slide that
+   has no video gets one). Full width, a fixed modest height so the
+   text still fits, object-fit: cover so any aspect ratio fills it,
+   with the same teal/violet frame as the card. */
+.slide-img {
+  margin: 0.7em auto 0;
+  width: 100%;
+  max-width: 760px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  box-shadow: 0 0 26px rgba(64, 224, 208, 0.10), 0 0 26px rgba(167, 139, 250, 0.08);
+}
+.slide-img img {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  object-position: center;
+}
+/* A paper's first page: the title sits at the top of the page, so show
+   the top of the page rather than the centre. */
+.slide-img.paper img { object-position: top; }
+
+/* Cover hero: Note 2's first image, a wide banner above the title. */
+.cover-hero {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto 0.9em;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  box-shadow: 0 0 34px rgba(167, 139, 250, 0.16), 0 0 34px rgba(64, 224, 208, 0.10);
+  flex-shrink: 0;
+}
+.cover-hero img {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  object-position: center;
+}
+
 /* table of contents */
 .toc { text-align: center; }
 .toc ol {

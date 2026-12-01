@@ -10,37 +10,37 @@
   var BIOS = {
     nagel: {
       name: 'توماس نیگل', en: 'Thomas Nagel', dates: 'زادهٔ ۱۹۳۷ — زنده',
-      photo: 'assets/bio/nagel.jpg', mono: 'ن',
+      photo: 'https://iutbox.iut.ac.ir/public.php/dav/files/Xce3FcBbS9AoP3j/nagel.jpg', mono: 'ن',
       bio: 'در خانواده‌ای یهودی و آلمانی‌زبان در بلگراد به دنیا آمد و در آستانهٔ جنگ جهانی دوم با خانواده‌اش به آمریکا مهاجرت کرد. در کرنل فلسفه خواند، در آکسفورد ادامه داد و دکترایش را در هاروارد، زیر نظر جان رالز، گرفت؛ از ۱۹۸۰ در دانشگاه نیویورک استاد فلسفه و حقوق است. محور همهٔ کارش کشمکش میان «دیدگاه اول‌شخص» و «دیدگاه عینیِ علم» است؛ واقع‌گرای اخلاقی است و با تقلیل‌گرایی در همهٔ حوزه‌ها مخالف است.',
       source: '«What Is It Like to Be a Bat?» — ۱۹۷۴، The Philosophical Review، جلد ۸۳، شمارهٔ ۴.'
     },
     block: {
       name: 'نِد بلاک', en: 'Ned Block', dates: 'زادهٔ ۱۹۴۲ — زنده',
-      photo: 'assets/bio/block.jpg', mono: 'ب',
+      photo: 'https://iutbox.iut.ac.ir/public.php/dav/files/Xce3FcBbS9AoP3j/block.jpg', mono: 'ب',
       bio: 'دورهٔ کارشناسی را در MIT گذراند و دکترایش را در هاروارد، زیر نظر هیلاری پاتنم، گرفت. از ۱۹۷۱ تا ۱۹۹۶ در MIT درس داد و مدتی رئیس بخش فلسفهٔ آن‌جا بود؛ از ۱۹۹۶ در دانشگاه نیویورک است و کرسی «سیلور» فلسفه، روان‌شناسی و علوم اعصاب را دارد. از سازندگان و هم‌زمان از تیزترین منتقدان کارکردگرایی است؛ ذهن او ذهنی تفکیک‌کننده است: کارش از هم باز کردن مفاهیمی است که میدان، قاطی به کار می‌برد.',
       source: '«On a Confusion about a Function of Consciousness» — ۱۹۹۵، Behavioral and Brain Sciences، جلد ۱۸، شمارهٔ ۲.'
     },
     chalmers: {
       name: 'دیوید چالمرز', en: 'David Chalmers', dates: 'زادهٔ ۱۹۶۶ — زنده',
-      photo: 'assets/bio/chalmers.jpg', mono: 'چ',
+      photo: 'https://iutbox.iut.ac.ir/public.php/dav/files/Xce3FcBbS9AoP3j/chalmers.jpg', mono: 'چ',
       bio: 'در سیدنی به دنیا آمد و در آدلاید بزرگ شد. نخست ریاضیات خواند، سپس با بورسیهٔ رودز به آکسفورد رفت و در ۱۹۹۳ دکترای فلسفه گرفت؛ فقط ۲۹ سال داشت که اصطلاح «مسئلهٔ سخت» را در کنفرانس توسان جا انداخت. بعدها مدیر مرکز آگاهی دانشگاه ملی استرالیا شد و اکنون استاد دانشگاه نیویورک و هم‌مدیر مرکز ذهن، مغز و آگاهی همان دانشگاه است. «دوگانه‌انگار طبیعت‌گرا»ست: تجربه را واقعیتی بنیادین می‌داند، مانند جرم و بار در فیزیک.',
       source: '«Facing Up to the Problem of Consciousness» — ۱۹۹۵، Journal of Consciousness Studies، جلد ۲، شمارهٔ ۳ (بسط کامل: کتاب The Conscious Mind، ۱۹۹۶).'
     },
     tononi: {
       name: 'جولیو تونونی', en: 'Giulio Tononi', dates: 'زادهٔ ۱۹۶۰ — زنده',
-      photo: 'assets/bio/tononi.jpg', mono: 'ت',
+      photo: 'https://iutbox.iut.ac.ir/public.php/dav/files/Xce3FcBbS9AoP3j/tononi.jpg', mono: 'ت',
       bio: 'در ترنتوی ایتالیا به دنیا آمد، پزشکی و روان‌پزشکی را در پیزا گذراند و در مؤسسهٔ علوم اعصاب سن‌دیگو با جرالد ادلمن، برندهٔ نوبل، روی پیچیدگی عصبی کار کرد. اکنون استاد دانشگاه ویسکانسین–مدیسن است و مرکز خواب و آگاهی آن‌جا را هدایت می‌کند. پیش از IIT از چهره‌های اصلی علم خواب بود؛ خودِ IIT نیز از مشاهدهٔ خواب عمیق و بیهوشی زاده شد: جایی که مغز هست، اما تجربه نیست.',
       source: '«An Information Integration Theory of Consciousness» — ۲۰۰۴، BMC Neuroscience، جلد ۵، مقالهٔ ۴۲ (IIT 3.0 در ۲۰۱۴؛ IIT 4.0 در ۲۰۲۳).'
     },
     baars: {
       name: 'برنارد بارس', en: 'Bernard Baars', dates: 'زادهٔ ۱۹۴۶ — زنده',
-      photo: 'assets/bio/baars.jpg', mono: 'ب',
+      photo: 'https://iutbox.iut.ac.ir/public.php/dav/files/Xce3FcBbS9AoP3j/baars.jpg', mono: 'ب',
       bio: 'در آمستردام به دنیا آمد و در یازده‌سالگی با خانواده‌اش به کالیفرنیا مهاجرت کرد. در UCLA روان‌شناسی خواند و دکترای روان‌شناسی شناختی گرفت. فقط صاحب‌نظر نبود؛ از بنیان‌گذاران «انجمن مطالعهٔ علمی آگاهی» و نخستین رئیس آن و از بنیان‌گذاران مجلهٔ Consciousness and Cognition است — در دهه‌هایی که سخن گفتن از آگاهی در روان‌شناسی تقریباً تابو بود، برای برگرداندن آن به علم، نهاد و مجله ساخت.',
       source: 'کتاب A Cognitive Theory of Consciousness — انتشارات دانشگاه کمبریج، ۱۹۸۸ (صورت خواندنی‌تر استعارهٔ تئاتر: In the Theater of Consciousness، ۱۹۹۷).'
     },
     dehaene: {
       name: 'استانیسلاس دهین', en: 'Stanislas Dehaene', dates: 'زادهٔ ۱۹۶۵ — زنده',
-      photo: 'assets/bio/dehaene.jpg', mono: 'د',
+      photo: 'https://iutbox.iut.ac.ir/public.php/dav/files/Xce3FcBbS9AoP3j/dehaene.jpg', mono: 'د',
       bio: 'در روبهٔ فرانسه به دنیا آمد و در مدرسهٔ عالی نرمال پاریس ریاضیات خواند؛ دکترای علوم شناختی را در ۱۹۸۹ گرفت. از ۲۰۰۵ کرسی روان‌شناسی شناختی تجربی در کولژ دو فرانس را دارد و واحد تصویربرداری عصبی شناختی در مرکز NeuroSpin را هدایت می‌کند؛ جایزهٔ Brain Prize را در ۲۰۱۴ گرفت. بر خلاف فیلسوفان این یادداشت، آزمایش‌گر است: ادعایش را به نشانه‌های قابل اندازه‌گیری گره می‌زند و با EEG و fMRI می‌آزماید.',
       source: '«A Neuronal Model of a Global Workspace in Effortful Cognitive Tasks» — ۱۹۹۸، PNAS، جلد ۹۵، شمارهٔ ۲۴؛ و «Towards a Cognitive Neuroscience of Consciousness» — ۲۰۰۱، Cognition، جلد ۷۹.'
     },

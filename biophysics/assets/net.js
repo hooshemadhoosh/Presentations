@@ -12,7 +12,7 @@
   var LINK = 130;            // px — edge threshold (scaled by viewport)
   var MAX_LINK_ALPHA = 0.13;
   var NODE_ALPHA = 0.30;
-  var PULSE_MAX = 6;
+  var PULSE_MAX = 14;
   var mouse = { x: -9999, y: -9999 };
   var running = true, last = 0, spawnIn = 1200;
 
@@ -28,11 +28,11 @@
   }
 
   function seed() {
-    var target = Math.max(36, Math.min(100, Math.floor(W * H / 16000)));
+    var target = Math.max(60, Math.min(160, Math.floor(W * H / 9000)));
     nodes = [];
     for (var i = 0; i < target; i++) {
-      // The network is mostly teal (structure), with turquoise light
-      // and a few violet mystery nodes — a faint nebula, not a rainbow.
+      // The vertices are violet (the mystery): mostly the main violet,
+      // with a few softer and a few deeper violet tones for depth.
       var roll = Math.random();
       nodes.push({
         x: Math.random() * W,
@@ -40,7 +40,7 @@
         vx: (Math.random() - 0.5) * 0.5,
         vy: (Math.random() - 0.5) * 0.5,
         r: 1.2 + Math.random() * 1.6,
-        c: roll < 0.6 ? '125,211,200' : (roll < 0.85 ? '64,224,208' : '167,139,250')
+        c: roll < 0.6 ? '167,139,250' : (roll < 0.85 ? '196,181,253' : '139,92,246')
       });
     }
   }
@@ -86,11 +86,9 @@
     spawnIn -= dt;
     if (spawnIn <= 0 && pulses.length < PULSE_MAX && links.length) {
       var L = links[Math.floor(Math.random() * links.length)];
-      // Pulses are the travelling energy: mostly turquoise light,
-      // sometimes violet (the mystery travelling with it).
-      var col = Math.random() < 0.7 ? ['64,224,208', '153,246,228'] : ['167,139,250', '196,181,253'];
-      pulses.push({ a: L[0], b: L[1], p: 0, speed: 0.011 + Math.random() * 0.01, c: col[0], c2: col[1] });
-      spawnIn = 900 + Math.random() * 1600;
+      // Pulses are white-to-gold: a white core fading to a gold halo.
+      pulses.push({ a: L[0], b: L[1], p: 0, speed: 0.011 + Math.random() * 0.01 });
+      spawnIn = 400 + Math.random() * 800;
     }
 
     for (i = pulses.length - 1; i >= 0; i--) {
@@ -102,10 +100,13 @@
       var px = a.x + (b.x - a.x) * pu.p;
       var py = a.y + (b.y - a.y) * pu.p;
       var pa = Math.sin(pu.p * Math.PI) * 0.55;
-      ctx.fillStyle = 'rgba(' + pu.c + ',' + (pa * 0.35).toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(' + pu.c2 + ',' + pa.toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+      // White core -> gold halo -> transparent: one glowing orb.
+      var g = ctx.createRadialGradient(px, py, 0, px, py, 7);
+      g.addColorStop(0, 'rgba(255,255,255,' + pa.toFixed(3) + ')');
+      g.addColorStop(0.45, 'rgba(251,191,36,' + (pa * 0.8).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(251,191,36,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
     }
 
     for (i = 0; i < nodes.length; i++) {
