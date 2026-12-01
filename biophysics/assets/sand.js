@@ -1,14 +1,16 @@
-// sand.js — the signature slide transition (v12 spec):
+// sand.js — the signature slide transition (v14 spec):
 //   1. spread (SLOW) — the slide's own content turns into sand grains
 //      that spread OUT well: the grains clearly move apart from each
 //      other, at full size (never shrunk), and never sink into the page;
 //   2. vortex (SLOW) — the grains rotate around the centre as a gentle
 //      vortex, slow enough to follow with the eye, all turning the SAME
 //      way (DIR = 1); inner grains turn faster than the outer ones
-//      (differential winding); the grain COUNT morphs to the next
-//      slide's count — grains fade in when the next slide is denser,
-//      fade out when it is sparser — and the grains never collapse to
-//      a point or burst out of one;
+//      (differential winding); but the turn is NOT a rigid disc — every
+//      grain has its own speed (a random multiplier on its wind) and a
+//      small wobble in its path, so the grains never move in unison;
+//      the grain COUNT morphs to the next slide's count — grains fade
+//      in when the next slide is denser, fade out when it is sparser —
+//      and the grains never collapse to a point or burst out of one;
 //   3. settle — the grains STOP, then move to the new slide's letter
 //      positions and connect into its content; the real slide fades in
 //      under them.
@@ -230,7 +232,22 @@
       g.r0 = Math.sqrt(dx * dx + dy * dy) || 1;
       g.a0 = Math.atan2(dy, dx);
       // turns during the vortex: 0.35 at the edge .. 1.1 near the centre
-      g.wind = 0.35 + (1 - g.r0 / maxR) * 0.75;
+      // (inner grains are faster — the differential winding).
+      // But the turn must NOT be a rigid disc: every grain gets its own
+      // speed (a random multiplier on the base wind), so grains at the
+      // same radius drift apart and the cloud never spins like a solid
+      // page. The overall rotation is still ONE way (DIR), only the
+      // per-grain speed and the path wobble are random.
+      g.wind = (0.35 + (1 - g.r0 / maxR) * 0.75) * (0.65 + Math.random() * 0.7);
+      // Small organic wobble so no two grains follow the same path:
+      // the radius breathes a little (±3–8%, never a collapse) and the
+      // angle wobbles a little (±0.08–0.23 rad, never reversing).
+      g.wobAmp = 0.03 + Math.random() * 0.05;
+      g.wobFreq = 0.5 + Math.random() * 1.5;
+      g.wobPhase = Math.random() * Math.PI * 2;
+      g.aWobAmp = 0.08 + Math.random() * 0.15;
+      g.aWobFreq = 0.5 + Math.random() * 1.5;
+      g.aWobPhase = Math.random() * Math.PI * 2;
       grains.push(g);
     }
     dbg('vortex grains=' + grains.length + ' old=' + oldParts.length + ' new=' + newParts.length);
@@ -241,9 +258,15 @@
         var e = t; // steady, unhurried: the eye can follow each grain
         for (var i = 0; i < grains.length; i++) {
           var p = grains[i];
-          var a = p.a0 + DIR * p.wind * Math.PI * 2 * e;
-          p.x = cx + p.r0 * Math.cos(a); // radius NEVER shrinks: no sinking
-          p.y = cy + p.r0 * Math.sin(a);
+          // Each grain's own path: its angle advances by its own wind,
+          // wobbled a little, and its radius breathes a little around
+          // its base radius — the radius NEVER shrinks away (no sinking),
+          // and the rotation NEVER reverses (one way, DIR).
+          var a = p.a0 + DIR * p.wind * Math.PI * 2 * e +
+            p.aWobAmp * Math.sin(p.aWobPhase + p.aWobFreq * e * Math.PI * 2);
+          var r = p.r0 * (1 + p.wobAmp * Math.sin(p.wobPhase + p.wobFreq * e * Math.PI * 2));
+          p.x = cx + r * Math.cos(a);
+          p.y = cy + r * Math.sin(a);
           p.fa = p.fa0 + (p.fa1 - p.fa0) * e;
         }
         drawParts(grains, 1);
