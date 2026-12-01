@@ -153,12 +153,12 @@
     return parts;
   }
 
-  // A very light sand sound for each slide change: a soft, natural
-  // trickle (bandpassed noise, ~2.2 s, already quiet). It plays only
+  // A very light breeze sound for each slide change: a soft, gentle
+  // 2-second swell (pink noise, lowpassed, slow gust). It plays only
   // on a user-initiated navigation, so autoplay policy is satisfied;
   // a missing or not-yet-loaded file fails silently (catch).
-  function playSandSound() {
-    var a = document.getElementById('sand-sound');
+  function playBreezeSound() {
+    var a = document.getElementById('breeze-sound');
     if (!a) return;
     try {
       a.volume = 0.7;
@@ -376,7 +376,7 @@
     if (dir < 0 && Reveal.isFirstSlide()) return;
     transitioning = true;
     dbg('go ' + (dir > 0 ? 'next' : 'prev'));
-    playSandSound(); // a user click/key started this, so audio may play
+    playBreezeSound(); // a user click/key started this, so audio may play
     var from = Reveal.getCurrentSlide();
     try {
       var snap = await snapshotSlide(from);
