@@ -1,11 +1,19 @@
-// sand.js — the signature slide transition, in three phases:
-//   1. break apart — the slide's own content (text or image) turns into
-//      very fine sand grains (the real slide hides the instant the grains
-//      form, so the grains ARE the content, not an overlay on top of it);
-//   2. converge — every grain arcs into a single bright point at the
-//      centre of the page;
-//   3. build — the grains burst out from that point and land as the new
-//      slide's content, then the real slide fades in under them.
+// sand.js — the signature slide transition, in four phases:
+//   1. break + spread (SLOW) — the slide's own content turns into very
+//      fine sand grains (the real slide hides the instant the grains
+//      form, so the grains ARE the content) and the grains drift apart,
+//      spreading out a little — loose sand, gently;
+//   2. infall (FAST) — the grains are pulled into the centre, speeding
+//      up as they fall, all turning the SAME way (one vortex);
+//   3. orbit (SLOWER) — the grains circle the centre as a compact disc
+//      and tighten into one bright point;
+//   4. build (FAST) — the black hole runs in reverse: grains spiral out
+//      from the point and land as the new slide, then the real slide
+//      fades in under them.
+// The vortex is differential: a grain's winding depends on how far its
+// home is from the centre, so grains near the centre turn more — they
+// are FASTER than the grains at the edges — and the disc shears into
+// visible spiral arms, like a galaxy.
 // The snapshot samples the live DOM (each character's rect via Range +
 // the card frame), so Persian letter-shaping stays correct — html2canvas
 // breaks it — and no SVG/canvas taint can occur.
@@ -17,6 +25,9 @@
   var ctx = canvas.getContext('2d');
   var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
   var W = 0, H = 0;
+  // The vortex turns ONE way only: DIR = 1 is clockwise on screen
+  // (y grows downward, so a growing angle reads as clockwise).
+  var DIR = 1;
   var transitioning = false;
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -128,10 +139,10 @@
           parts.push({
             hx: sx, hy: sy,
             x: sx, y: sy,
-            vx: 0, vy: 0,
-            // All grains swirl the SAME way: mixed directions made a
-            // four-armed pinwheel instead of one coherent galaxy spiral.
-            swirl: 1,
+            // Home radius from the centre: the vortex winds each grain
+            // by an amount that depends on it, so inner grains (small
+            // rHome) turn more — they are faster than the outer ones.
+            rHome: Math.sqrt(Math.pow(sx - W / 2, 2) + Math.pow(sy - H / 2, 2)),
             r: snap.data[i], g: snap.data[i + 1], b: snap.data[i + 2],
             s: 0.8 + Math.random() * 1.0
           });
@@ -147,21 +158,23 @@
   function drawParts(parts, alpha, glow) {
     ctx.clearRect(0, 0, W, H);
     if (glow && glow.a > 0.01) {
+      // The black hole's heart is violet (the mystery) with a turquoise
+      // accretion glow (the light) around it.
       var g = ctx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, glow.r);
-      g.addColorStop(0, 'rgba(94,234,212,' + (0.55 * glow.a).toFixed(3) + ')');
-      g.addColorStop(0.4, 'rgba(45,212,191,' + (0.25 * glow.a).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(45,212,191,0)');
+      g.addColorStop(0, 'rgba(196,181,253,' + (0.6 * glow.a).toFixed(3) + ')');
+      g.addColorStop(0.4, 'rgba(64,224,208,' + (0.28 * glow.a).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(64,224,208,0)');
       ctx.fillStyle = g;
       ctx.fillRect(glow.x - glow.r, glow.y - glow.r, glow.r * 2, glow.r * 2);
       // accretion ring + bright core: the black-hole point itself
       ctx.beginPath();
       ctx.arc(glow.x, glow.y, 26, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(94,234,212,' + (0.8 * glow.a).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(64,224,208,' + (0.8 * glow.a).toFixed(3) + ')';
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(glow.x, glow.y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(240,253,250,' + glow.a.toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(237,233,254,' + glow.a.toFixed(3) + ')';
       ctx.fill();
     }
     for (var i = 0; i < parts.length; i++) {
@@ -171,21 +184,26 @@
     }
   }
 
-  // Phase 1 — break apart: the grains shiver loose from the content.
-  function phaseBreak(parts, dur) {
+  // Phase 1 — break + spread (SLOW): the text dissolves into grains
+  // and the grains drift apart, spreading out a little — loose sand.
+  function phaseBreakSpread(parts, dur) {
+    var cx = W / 2, cy = H / 2;
     return new Promise(function (resolve) {
       var start = performance.now();
       parts.forEach(function (p) {
-        p.vx = (Math.random() - 0.5) * 1.6;
-        p.vy = (Math.random() - 0.5) * 1.6;
+        var dx = p.hx - cx, dy = p.hy - cy;
+        var d = Math.sqrt(dx * dx + dy * dy) || 1;
+        // outward radial drift (the spread) + a small random scatter
+        p.sx = (dx / d) * 0.45 + (Math.random() - 0.5) * 0.5;
+        p.sy = (dy / d) * 0.45 + (Math.random() - 0.5) * 0.5;
       });
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
+        var e = 1 - Math.pow(1 - t, 2); // gentle ease-out: slow and soft
         for (var i = 0; i < parts.length; i++) {
           var p = parts[i];
-          p.vx = p.vx * 0.88 + (Math.random() - 0.5) * 0.9;
-          p.vy = p.vy * 0.88 + (Math.random() - 0.5) * 0.9;
-          p.x += p.vx; p.y += p.vy;
+          p.x = p.hx + p.sx * e * 80;
+          p.y = p.hy + p.sy * e * 80;
         }
         drawParts(parts, 1);
         if (t < 1) requestAnimationFrame(frame); else resolve();
@@ -194,10 +212,11 @@
     });
   }
 
-  // Phase 2 — converge: every grain spirals around the centre like a
-  // black hole / galaxy — winding faster as it falls in — and sinks into
-  // one bright point.
-  function phaseConverge(parts, dur) {
+  // Phase 2 — infall (FAST): the grains are pulled into the centre,
+  // accelerating as they fall, all turning the same way. Inner grains
+  // wind more turns in the same time, so they are faster — the
+  // differential rotation that shears the cloud into spiral arms.
+  function phaseInfall(parts, dur) {
     var cx = W / 2, cy = H / 2;
     var maxR = Math.sqrt(cx * cx + cy * cy);
     return new Promise(function (resolve) {
@@ -206,28 +225,57 @@
         var dx = p.x - cx, dy = p.y - cy;
         p.r0 = Math.sqrt(dx * dx + dy * dy) || 1;
         p.a0 = Math.atan2(dy, dx);
-        // outer grains wind more turns than inner ones
-        p.turns = 1.25 + (p.r0 / maxR) * 0.75;
+        p.wind = 0.3 + (1 - p.rHome / maxR) * 0.6; // 0.3 edge .. 0.9 centre
       });
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
         var e = t * t; // accelerate inward
         for (var i = 0; i < parts.length; i++) {
           var p = parts[i];
-          var r = p.r0 * (1 - e);
-          var a = p.a0 + p.swirl * p.turns * Math.PI * 2 * e;
+          var r = p.r0 * (1 - 0.88 * e); // compress to 12% of the radius
+          var a = p.a0 + DIR * p.wind * Math.PI * 2 * e;
           p.x = cx + r * Math.cos(a);
           p.y = cy + r * Math.sin(a);
         }
-        drawParts(parts, 1, { x: cx, y: cy, r: 90, a: t });
+        drawParts(parts, 1, { x: cx, y: cy, r: 120, a: t * 0.5 });
         if (t < 1) requestAnimationFrame(frame); else resolve();
       }
       requestAnimationFrame(frame);
     });
   }
 
-  // Phase 3 — build: grains spiral out from the centre point and land
-  // as the new slide's content (the black hole running in reverse).
+  // Phase 3 — orbit (SLOWER): the grains circle the centre as a compact
+  // disc, winding steadily, and tighten into one bright point.
+  function phaseOrbit(parts, dur) {
+    var cx = W / 2, cy = H / 2;
+    var maxR = Math.sqrt(cx * cx + cy * cy);
+    return new Promise(function (resolve) {
+      var start = performance.now();
+      parts.forEach(function (p) {
+        var dx = p.x - cx, dy = p.y - cy;
+        p.r0 = Math.sqrt(dx * dx + dy * dy) || 1;
+        p.a0 = Math.atan2(dy, dx);
+        p.wind = 0.5 + (1 - p.rHome / maxR) * 0.8; // 0.5 edge .. 1.3 centre
+      });
+      function frame(now) {
+        var t = Math.min(1, (now - start) / dur);
+        var e = t; // steady, unhurried collapse
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i];
+          var r = p.r0 * (1 - e);
+          var a = p.a0 + DIR * p.wind * Math.PI * 2 * e;
+          p.x = cx + r * Math.cos(a);
+          p.y = cy + r * Math.sin(a);
+        }
+        drawParts(parts, 1, { x: cx, y: cy, r: 90, a: 0.5 + t * 0.5 });
+        if (t < 1) requestAnimationFrame(frame); else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  // Phase 4 — build (FAST): the black hole runs in reverse — grains
+  // spiral out from the centre point and land as the new slide.
   function phaseBuild(parts, dur) {
     var cx = W / 2, cy = H / 2;
     var maxR = Math.sqrt(cx * cx + cy * cy);
@@ -237,7 +285,7 @@
         var dx = p.hx - cx, dy = p.hy - cy;
         p.r1 = Math.sqrt(dx * dx + dy * dy) || 1;
         p.a1 = Math.atan2(dy, dx);
-        p.turns = 1.25 + (p.r1 / maxR) * 0.75;
+        p.wind = 0.5 + (1 - p.rHome / maxR) * 0.8;
       });
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
@@ -245,7 +293,7 @@
         for (var i = 0; i < parts.length; i++) {
           var p = parts[i];
           var r = p.r1 * e;
-          var a = p.a1 - p.swirl * p.turns * Math.PI * 2 * (1 - e);
+          var a = p.a1 - DIR * p.wind * Math.PI * 2 * (1 - e);
           p.x = cx + r * Math.cos(a);
           p.y = cy + r * Math.sin(a);
         }
@@ -319,6 +367,7 @@
   }
 
   async function go(dir) {
+    if (window.closeBioModal) window.closeBioModal();
     if (transitioning || reduced) {
       if (dir > 0) Reveal.next(); else Reveal.prev();
       return;
@@ -336,11 +385,13 @@
         // the grains form, so the break-apart is real, not grains drawn
         // over intact text.
         from.classList.add('sand-hide');
-        dbg('break parts=' + parts.length);
-        await phaseBreak(parts, 300);
-        dbg('converge');
-        await phaseConverge(parts, 700);
-        await sleep(150); // hold the bright point for a beat
+        dbg('break+spread parts=' + parts.length);
+        await phaseBreakSpread(parts, 500); // slow: dissolve + spread
+        dbg('infall');
+        await phaseInfall(parts, 400);      // fast: pulled into the centre
+        dbg('orbit');
+        await phaseOrbit(parts, 450);       // slower: circle the centre
+        await sleep(100); // hold the bright point for a beat
       } else {
         dbg('snap1 NULL -> burst fallback');
         await burst();
@@ -355,7 +406,7 @@
       if (snap2) {
         var parts2 = makeParticles(snap2);
         dbg('build parts=' + parts2.length);
-        await phaseBuild(parts2, 700);
+        await phaseBuild(parts2, 400); // fast: spiral out and land
         await revealSlide(to, parts2);
       } else {
         dbg('snap2 NULL -> fade fallback');
@@ -374,7 +425,8 @@
   }
 
   function isStacked() {
-    return document.documentElement.classList.contains('mobile-stack');
+    return document.documentElement.classList.contains('mobile-stack') ||
+      (window.matchMedia && window.matchMedia('(max-width: 700px) and (orientation: portrait)').matches);
   }
 
   // In stacked (portrait-phone) mode the deck is a scrolling document:
@@ -392,6 +444,9 @@
   }
 
   function onKey(e) {
+    // A bio card is open: its own keys (Escape) close it; arrows stay put.
+    var bio = document.getElementById('bio-modal');
+    if (bio && bio.classList.contains('open')) return;
     if (isStacked()) return; // let the browser scroll in stacked mode
     if (transitioning) { e.preventDefault(); return; }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -474,7 +529,7 @@
           if (!snap) { cover.classList.remove('sand-hide'); return; }
           var parts = makeParticles(snap);
           dbg('cover build parts=' + parts.length);
-          await phaseBuild(parts, 900);
+          await phaseBuild(parts, 700);
           await revealSlide(cover, parts);
         } catch (e) {
           dbg('cover EXCEPTION ' + e.message);

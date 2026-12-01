@@ -7,6 +7,16 @@
   --teal: #14b8a6;
   --teal-bright: #2dd4bf;
   --teal-soft: #5eead4;
+  /* Turquoise (فیروزه‌ای) — energy, light, interaction: the bright,
+     moving accents (currents, buttons, the sand's glow). */
+  --turquoise: #40e0d0;
+  --turquoise-soft: #7ff0e4;
+  /* Violet (ارغوانی) — mystery, imagination, the unknown: used sparingly
+     for the focal points (the cover title, section labels, the thinker
+     cards, the black hole's core). Teal stays the structure (60/30/10). */
+  --violet: #a78bfa;
+  --violet-deep: #7c3aed;
+  --violet-soft: #c4b5fd;
   --ink: #e8f5f2;
   --muted: #9fc6bd;
   --card: rgba(255, 255, 255, 0.06);
@@ -15,7 +25,14 @@
 
 * { box-sizing: border-box; }
 
-html, body { background: var(--bg); }
+/* A faint nebula: violet mystery above, teal clarity below — the
+   page's depth, kept very subtle so the text stays perfectly readable. */
+html, body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124, 58, 237, 0.13), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 50% 115%, rgba(45, 212, 191, 0.10), transparent 60%),
+    var(--bg);
+}
 
 #bg-net {
   position: fixed;
@@ -57,6 +74,75 @@ html, body { background: var(--bg); }
    transcript fit inside the 720px slide instead of clipping. */
 .reveal .slides section.video-slide h2 { font-size: 1.35em; margin: 0.1em 0 0.15em; }
 .reveal .slides section.video-slide .muted { margin: 0 0 0.3em; }
+/* Biography chips + modal card («صاحب‌نظر»). The chips sit closed on
+   the definition slides; tapping one opens the card over the deck. */
+.bio-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 2px; }
+.bio-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(13, 60, 54, 0.55);
+  border: 1px solid rgba(94, 234, 212, 0.45);
+  color: var(--text); font-family: 'Arad', Tahoma, sans-serif;
+  font-size: 0.82em; padding: 7px 14px 7px 10px; border-radius: 999px;
+  cursor: pointer; transition: border-color .2s, background .2s, transform .2s;
+}
+.bio-chip:hover, .bio-chip:focus-visible {
+  border-color: var(--turquoise); background: rgba(13, 60, 54, 0.85); transform: translateY(-1px);
+  outline: none;
+}
+.bio-chip-mono {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.9em; height: 1.9em; border-radius: 50%;
+  background: linear-gradient(135deg, #2dd4bf, #7c3aed);
+  color: #04211d; font-weight: 800; font-size: 0.95em;
+}
+.bio-modal {
+  position: fixed; inset: 0; z-index: 200; display: none;
+  align-items: center; justify-content: center; padding: 24px;
+}
+.bio-modal.open { display: flex; }
+.bio-backdrop { position: absolute; inset: 0; background: rgba(2, 20, 17, 0.72); backdrop-filter: blur(3px); }
+.bio-card {
+  position: relative; width: min(620px, 94vw); max-height: 88vh; overflow: auto;
+  background: linear-gradient(160deg, #0b3b34, #071f1c 70%);
+  border: 1px solid rgba(167, 139, 250, 0.55); border-radius: 18px;
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.25), 0 0 42px rgba(124, 58, 237, 0.18), 0 24px 70px rgba(0, 0, 0, 0.55);
+  padding: 26px 28px 24px; color: var(--text);
+  animation: bio-in .28s ease;
+}
+@keyframes bio-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+.bio-close {
+  position: absolute; top: 12px; left: 12px; width: 36px; height: 36px;
+  border-radius: 50%; border: 1px solid rgba(64, 224, 208, 0.55);
+  background: rgba(13, 60, 54, 0.7); color: var(--turquoise); font-size: 22px;
+  line-height: 1; cursor: pointer;
+}
+.bio-close:hover { background: rgba(13, 60, 54, 1); }
+.bio-head { display: flex; gap: 18px; align-items: center; margin-bottom: 14px; }
+.bio-photo { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; flex: none;
+  border: 2px solid #a78bfa; box-shadow: 0 0 18px rgba(167, 139, 250, 0.4); background: #0d3c36; }
+.bio-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bio-mono {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #2dd4bf, #7c3aed); color: #04211d;
+  font-size: 44px; font-weight: 800;
+}
+.bio-titles h3 { font-size: 1.5em; margin: 0 0 2px; }
+.bio-en { color: var(--violet); font-size: 0.95em; }
+.bio-dates { color: var(--muted); font-size: 0.85em; margin-top: 4px; }
+.bio-text { font-size: 0.98em; line-height: 2; margin: 0 0 12px; }
+.bio-figure { margin-bottom: 10px; }
+.bio-figure-name { font-weight: 700; color: var(--violet); }
+.bio-figure-dates { color: var(--muted); font-weight: 400; font-size: 0.85em; }
+.bio-figure p { margin: 2px 0 0; line-height: 1.9; }
+.bio-note { color: var(--muted); font-size: 0.88em; line-height: 1.9; border-top: 1px dashed rgba(167, 139, 250, 0.3); padding-top: 10px; }
+.bio-source { border-top: 1px solid rgba(167, 139, 250, 0.25); padding-top: 12px; font-size: 0.9em; line-height: 1.9; }
+.bio-source-label { display: block; color: var(--violet); font-size: 0.8em; margin-bottom: 2px; }
+@media (max-width: 700px) {
+  .bio-card { padding: 20px 18px; }
+  .bio-photo { width: 72px; height: 72px; }
+  .bio-mono { font-size: 32px; }
+  .bio-titles h3 { font-size: 1.25em; }
+}
 /* Slide counter: faint Persian "اسلاید ۳ از ۴۱" at the bottom centre. */
 #slide-count {
   position: fixed;
@@ -109,11 +195,11 @@ html.mobile-stack #slide-count { display: none; }
      and a live current travelling along the top and bottom edges. */
   background:
     radial-gradient(circle, #5eead4 0 2.5px, rgba(45, 212, 191, 0.35) 2.5px 5px, transparent 6px),
-    radial-gradient(circle, #5eead4 0 2.5px, rgba(45, 212, 191, 0.35) 2.5px 5px, transparent 6px),
-    radial-gradient(circle, #5eead4 0 2.5px, rgba(45, 212, 191, 0.35) 2.5px 5px, transparent 6px),
+    radial-gradient(circle, #40e0d0 0 2.5px, rgba(64, 224, 208, 0.35) 2.5px 5px, transparent 6px),
+    radial-gradient(circle, #a78bfa 0 2.5px, rgba(167, 139, 250, 0.35) 2.5px 5px, transparent 6px),
     radial-gradient(circle, #5eead4 0 2.5px, rgba(45, 212, 191, 0.35) 2.5px 5px, transparent 6px),
     linear-gradient(180deg, rgba(13, 58, 52, 0.96), rgba(10, 46, 42, 0.96)) padding-box,
-    linear-gradient(120deg, rgba(45, 212, 191, 0.7), rgba(94, 234, 212, 0.18) 30%, rgba(45, 212, 191, 0.18) 70%, rgba(94, 234, 212, 0.7)) border-box;
+    linear-gradient(120deg, rgba(45, 212, 191, 0.7), rgba(94, 234, 212, 0.18) 30%, rgba(167, 139, 250, 0.18) 70%, rgba(167, 139, 250, 0.6)) border-box;
   background-position: 6px 6px, calc(100% - 6px) 6px, 6px calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), 0 0, 0 0;
   background-size: 12px 12px, 12px 12px, 12px 12px, 12px 12px, auto, auto;
   background-repeat: no-repeat;
@@ -137,14 +223,14 @@ html.mobile-stack #slide-count { display: none; }
 .reveal .slides section .card::before {
   top: 1px;
   left: -90px;
-  background: linear-gradient(90deg, transparent, #5eead4 70%, #f0fdfa);
-  box-shadow: 0 0 14px 2px rgba(45, 212, 191, 0.65);
+  background: linear-gradient(90deg, transparent, #40e0d0 70%, #e6fffa);
+  box-shadow: 0 0 14px 2px rgba(64, 224, 208, 0.65);
 }
 .reveal .slides section .card::after {
   bottom: 1px;
   right: -90px;
-  background: linear-gradient(270deg, transparent, #5eead4 70%, #f0fdfa);
-  box-shadow: 0 0 14px 2px rgba(45, 212, 191, 0.65);
+  background: linear-gradient(270deg, transparent, #40e0d0 70%, #e6fffa);
+  box-shadow: 0 0 14px 2px rgba(64, 224, 208, 0.65);
 }
 .reveal .slides section.present .card::before { animation: card-current-top 7s linear infinite; }
 .reveal .slides section.present .card::after { animation: card-current-bot 7s linear infinite; }
@@ -173,7 +259,7 @@ html.mobile-stack #slide-count { display: none; }
 }
 .reveal h1 { font-size: 2.3em; font-weight: 900; }
 .reveal h2 { font-size: 1.65em; }
-.reveal h3 { font-size: 1.28em; color: var(--teal-bright); }
+.reveal h3 { font-size: 1.28em; color: var(--violet-soft); }
 .reveal p, .reveal li {
   font-size: 0.95em;
   line-height: 2;
@@ -182,6 +268,7 @@ html.mobile-stack #slide-count { display: none; }
 .reveal .muted { color: var(--muted); }
 .reveal strong { color: var(--teal-soft); font-weight: 700; }
 .reveal a { color: var(--teal-bright); }
+.reveal a:hover { color: var(--turquoise); }
 .reveal .ltr { direction: ltr; unicode-bidi: embed; font-family: 'Arad', Tahoma, sans-serif; }
 .reveal blockquote {
   background: var(--card);
@@ -208,14 +295,14 @@ html.mobile-stack #slide-count { display: none; }
   text-align: center;
 }
 .reveal .defbox .deflabel {
-  color: var(--teal-bright);
+  color: var(--violet);
   font-weight: 700;
   font-size: 0.85em;
   margin-bottom: 0.3em;
 }
 .reveal .defbox p { margin: 0; }
 .reveal .kicker {
-  color: var(--teal-bright);
+  color: var(--violet);
   font-size: 0.72em;
   font-weight: 700;
   letter-spacing: 0;
@@ -235,7 +322,16 @@ html.mobile-stack #slide-count { display: none; }
   margin-bottom: 0.9em;
   font-weight: 700;
 }
-.cover h1 { margin: 0.15em 0 0.2em; }
+.cover h1 {
+  margin: 0.15em 0 0.2em;
+  /* The title is the focal mystery: a gradient from teal (clarity)
+     through turquoise (light) to violet (the unknown). */
+  background: linear-gradient(120deg, #5eead4 0%, #40e0d0 45%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
 .cover .subtitle {
   color: var(--muted);
   font-size: 0.95em;
@@ -296,7 +392,7 @@ html.mobile-stack #slide-count { display: none; }
 
 /* reveal.js chrome */
 .reveal .progress { background: rgba(255, 255, 255, 0.12); height: 4px; }
-.reveal .progress span { background: var(--teal-bright); }
+.reveal .progress span { background: linear-gradient(90deg, var(--teal-bright), var(--turquoise), var(--violet)); }
 .reveal .slide-number {
   background: rgba(10, 46, 42, 0.75);
   color: var(--teal-soft);
@@ -326,13 +422,13 @@ html.mobile-stack #slide-count { display: none; }
   height: 52px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(94, 234, 212, 0.45);
+  border: 1px solid rgba(64, 224, 208, 0.55);
   background: rgba(10, 46, 42, 0.88);
-  color: var(--teal-soft);
+  color: var(--turquoise);
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
-.deck-nav button:hover { background: rgba(20, 184, 166, 0.35); color: #e8f5f2; }
+.deck-nav button:hover { background: rgba(64, 224, 208, 0.28); color: #e8f5f2; box-shadow: 0 0 18px rgba(64, 224, 208, 0.35); }
 .deck-nav button svg { width: 24px; height: 24px; flex: none; }
 #nav-prev { right: 18px; }
 #nav-next { left: 18px; }
@@ -397,3 +493,50 @@ html.mobile-stack .reveal .slide-number { display: none !important; }
 html.mobile-stack .reveal .slides section .card h2 { font-size: 1.4em; }
 html.mobile-stack .reveal .slides section .card p,
 html.mobile-stack .reveal .slides section .card li { font-size: 1em; }
+
+/* The same stacked layout, driven by a CSS media query instead of the
+   JS class — so the phone shows the slides even if deck.js fails to
+   run or the class is never added. The class rules above stay for the
+   ?stack=1 forced test and for sand.js's isStacked(). */
+@media (max-width: 700px) and (orientation: portrait) {
+  html, body, .reveal-viewport {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .reveal { height: auto !important; overflow: visible; }
+  .reveal .slides {
+    position: static !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    transform: none !important;
+    top: auto !important;
+    left: auto !important;
+    margin: 0 !important;
+  }
+  .reveal .slides section {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    top: auto !important;
+    left: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 10px 12px 22px !important;
+  }
+  .reveal .slides section .card {
+    width: 100%;
+    padding: 22px 18px;
+  }
+  .reveal .progress,
+  .reveal .slide-number { display: none !important; }
+  #slide-count { display: none; }
+  .reveal .slides section .card h2 { font-size: 1.4em; }
+  .reveal .slides section .card p,
+  .reveal .slides section .card li { font-size: 1em; }
+}

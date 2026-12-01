@@ -158,7 +158,7 @@
   position: absolute;
   top: 0; left: 0; bottom: 0;
   width: 0;
-  background: #2dd4bf;
+  background: linear-gradient(90deg, #2dd4bf, #40e0d0 55%, #a78bfa);
 }
 .vplayer .vp-knob {
   position: absolute;
@@ -167,7 +167,7 @@
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: #5eead4;
+  background: #40e0d0;
   transform: translate(-50%, -50%);
   opacity: 0;
   transition: opacity 0.15s ease;
@@ -176,7 +176,7 @@
 .vplayer .vp-progress:hover .vp-knob { opacity: 1; }
 .vplayer .vp-vol {
   width: 74px;
-  accent-color: #2dd4bf;
+  accent-color: #40e0d0;
   cursor: pointer;
 }
 /* The menu is positioned by JS above the speed button (its left edge is

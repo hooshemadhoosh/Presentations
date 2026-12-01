@@ -19,7 +19,9 @@ Reveal.initialize({
 // letterboxing a 16:9 slide into a thin unreadable strip (theme.css
 // html.mobile-stack rules). Re-checked on resize / rotation.
 function updateStack() {
-  var stacked = window.matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
+  // ?stack=1 forces the phone layout at any width (diagnostic hook).
+  var forced = /[?&]stack=1/.test(location.search);
+  var stacked = forced || window.matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
   document.documentElement.classList.toggle('mobile-stack', stacked);
 }
 updateStack();

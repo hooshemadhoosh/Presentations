@@ -31,12 +31,16 @@
     var target = Math.max(36, Math.min(100, Math.floor(W * H / 16000)));
     nodes = [];
     for (var i = 0; i < target; i++) {
+      // The network is mostly teal (structure), with turquoise light
+      // and a few violet mystery nodes — a faint nebula, not a rainbow.
+      var roll = Math.random();
       nodes.push({
         x: Math.random() * W,
         y: Math.random() * H,
         vx: (Math.random() - 0.5) * 0.5,
         vy: (Math.random() - 0.5) * 0.5,
-        r: 1.2 + Math.random() * 1.6
+        r: 1.2 + Math.random() * 1.6,
+        c: roll < 0.6 ? '125,211,200' : (roll < 0.85 ? '64,224,208' : '167,139,250')
       });
     }
   }
@@ -82,7 +86,10 @@
     spawnIn -= dt;
     if (spawnIn <= 0 && pulses.length < PULSE_MAX && links.length) {
       var L = links[Math.floor(Math.random() * links.length)];
-      pulses.push({ a: L[0], b: L[1], p: 0, speed: 0.011 + Math.random() * 0.01 });
+      // Pulses are the travelling energy: mostly turquoise light,
+      // sometimes violet (the mystery travelling with it).
+      var col = Math.random() < 0.7 ? ['64,224,208', '153,246,228'] : ['167,139,250', '196,181,253'];
+      pulses.push({ a: L[0], b: L[1], p: 0, speed: 0.011 + Math.random() * 0.01, c: col[0], c2: col[1] });
       spawnIn = 900 + Math.random() * 1600;
     }
 
@@ -95,15 +102,15 @@
       var px = a.x + (b.x - a.x) * pu.p;
       var py = a.y + (b.y - a.y) * pu.p;
       var pa = Math.sin(pu.p * Math.PI) * 0.55;
-      ctx.fillStyle = 'rgba(45,212,191,' + (pa * 0.35).toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(' + pu.c + ',' + (pa * 0.35).toFixed(3) + ')';
       ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(153,246,228,' + pa.toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(' + pu.c2 + ',' + pa.toFixed(3) + ')';
       ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
     }
 
     for (i = 0; i < nodes.length; i++) {
       a = nodes[i];
-      ctx.fillStyle = 'rgba(125,211,200,' + NODE_ALPHA + ')';
+      ctx.fillStyle = 'rgba(' + a.c + ',' + NODE_ALPHA + ')';
       ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
     }
     requestAnimationFrame(step);
