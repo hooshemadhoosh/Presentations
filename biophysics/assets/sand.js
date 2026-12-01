@@ -25,16 +25,38 @@
   resize();
 
   // ---- snapshot ---------------------------------------------------------
-  function collectCss() {
+  // Only the font faces + a minimal rule set go into the SVG: inlining ALL
+  // page CSS made the snapshot SVG huge and slow (fonts.css alone is 96KB
+  // of base64), which could time out the snapshot and kill the transition.
+  var SNAPSHOT_RULES = [
+    ".reveal{font-family:'Arad',Tahoma,sans-serif;color:#e8f5f2;text-align:right;direction:rtl}",
+    "h1,h2,h3{color:#5eead4;font-weight:800;line-height:1.5;margin:0.2em 0}",
+    "h1{font-size:64px;font-weight:900}h2{font-size:46px}h3{font-size:36px;color:#2dd4bf}",
+    "p,li{font-size:27px;line-height:2;color:#e8f5f2}",
+    ".muted{color:#9fc6bd}strong{color:#5eead4}",
+    ".kicker{color:#2dd4bf;font-size:21px;font-weight:700}",
+    ".bismillah{color:#5eead4;font-size:32px;font-weight:700}",
+    ".subtitle{color:#9fc6bd;font-size:27px;line-height:2}",
+    ".names{font-size:29px;line-height:2.1}",
+    ".defbox{background:rgba(255,255,255,0.06);border:1px solid rgba(94,234,212,0.22);border-radius:14px;padding:0.7em 1em}",
+    ".defbox .deflabel{color:#2dd4bf;font-weight:700;font-size:24px}",
+    "blockquote{background:rgba(255,255,255,0.06);border-right:4px solid #14b8a6;padding:0.6em 0.9em;font-size:26px;line-height:2}",
+    ".verdicts{display:flex;gap:0.8em}.verdicts .v{flex:1;background:rgba(255,255,255,0.06);border:1px solid rgba(94,234,212,0.22);border-radius:14px;padding:0.7em 0.9em;font-size:26px;line-height:2}",
+    ".toc ol{list-style:none;font-size:26px;line-height:2.3;padding:0}"
+  ].join('\n');
+
+  function snapshotCss() {
     var css = '';
     for (var i = 0; i < document.styleSheets.length; i++) {
       try {
         var rules = document.styleSheets[i].cssRules;
         if (!rules) continue;
-        for (var j = 0; j < rules.length; j++) css += rules[j].cssText + '\n';
+        for (var j = 0; j < rules.length; j++) {
+          if (rules[j].type === CSSRule.FONT_FACE_RULE) css += rules[j].cssText + '\n';
+        }
       } catch (e) { /* cross-origin sheet: skip */ }
     }
-    return css;
+    return css + SNAPSHOT_RULES;
   }
 
   function prepareClone(slide) {
@@ -70,14 +92,14 @@
         var rect = slide.getBoundingClientRect();
         var sw = Math.max(320, Math.round(rect.width));
         var sh = Math.max(200, Math.round(rect.height));
-        var scale = Math.min(1, 640 / sw);
+        var scale = Math.min(1, 560 / sw);
         var cw = Math.round(sw * scale), ch = Math.round(sh * scale);
         var clone = prepareClone(slide);
         var svg =
           '<svg xmlns="http://www.w3.org/2000/svg" width="' + sw + '" height="' + sh + '">' +
           '<foreignObject width="100%" height="100%">' +
           '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + sw + 'px;height:' + sh + 'px;">' +
-          '<style>' + collectCss().replace(/<\//g, '<\\/') + '</style>' +
+          '<style>' + snapshotCss().replace(/<\//g, '<\\/') + '</style>' +
           new XMLSerializer().serializeToString(clone) +
           '</div></foreignObject></svg>';
         var img = new Image();
@@ -94,7 +116,7 @@
         };
         img.onerror = function () { resolve(null); };
         img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
-        setTimeout(function () { resolve(null); }, 1200); // never hang the deck
+        setTimeout(function () { resolve(null); }, 2500); // never hang the deck
       } catch (e) { resolve(null); }
     });
   }
@@ -220,6 +242,8 @@
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     var tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
+    // Keys inside the video player belong to the player (seek/play), not the deck.
+    if (e.target.closest && e.target.closest('.vplayer')) return;
     // In RTL, ArrowLeft means "next".
     if (e.key === 'ArrowLeft' || e.key === ' ' || e.key === 'PageDown') {
       e.preventDefault();

@@ -40,6 +40,8 @@
 
     var stage = root.querySelector('.vp-stage');
     var sub = root.querySelector('.vp-sub');
+    var subSpan = document.createElement('span');
+    sub.appendChild(subSpan);
     var bigPlay = el('button', 'vp-bigplay', ICONS.play);
     bigPlay.setAttribute('aria-label', 'play');
     stage.appendChild(bigPlay);
@@ -127,7 +129,7 @@
       }
       if (idx !== currentCue) {
         currentCue = idx;
-        sub.textContent = idx >= 0 ? cues[idx].text : '';
+        subSpan.textContent = idx >= 0 ? cues[idx].text : '';
         cueBtns.forEach(function (b, j) { b.classList.toggle('active', j === idx); });
         if (idx >= 0 && cueBtns[idx]) {
           cueBtns[idx].scrollIntoView({ block: 'nearest' });
@@ -188,11 +190,18 @@
 
     root.addEventListener('keydown', function (e) {
       if (e.target.tagName === 'INPUT') return;
-      if (e.code === 'Space' || e.key === 'k') { e.preventDefault(); togglePlay(); }
-      else if (e.key === 'ArrowRight') { video.currentTime += 5; }
-      else if (e.key === 'ArrowLeft') { video.currentTime -= 5; }
-      else if (e.key === 'f' || e.key === 'F') { btnFS.click(); }
-      else if (e.key === 'm' || e.key === 'M') { btnMute.click(); }
+      // A focused button already toggles on Space natively: don't double it.
+      if ((e.code === 'Space' || e.key === 'k') && e.target.closest('button')) return;
+      if (e.code === 'Space' || e.key === 'k') { e.preventDefault(); e.stopPropagation(); togglePlay(); }
+      else if (e.key === 'ArrowRight') { e.stopPropagation(); video.currentTime += 5; }
+      else if (e.key === 'ArrowLeft') { e.stopPropagation(); video.currentTime -= 5; }
+      else if (e.key === 'f' || e.key === 'F') { e.stopPropagation(); btnFS.click(); }
+      else if (e.key === 'm' || e.key === 'M') { e.stopPropagation(); btnMute.click(); }
+    });
+    // After clicking any control, keep keyboard focus on the player root so
+    // Space/arrows always mean "control the video" (and never leak to the deck).
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('button')) root.focus();
     });
   }
 

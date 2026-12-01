@@ -178,3 +178,10 @@ html, body { background: var(--bg); }
 }
 .reveal .controls { color: var(--teal-bright); }
 .reveal .controls button { color: var(--teal-bright); }
+
+/* narrow viewports (phone): keep everything inside the 720px slide height */
+@media (max-width: 700px) {
+  .toc ol { line-height: 2.05; }
+  .verdicts .v { padding: 0.5em 0.7em; font-size: 0.75em; }
+  .cover h1 { font-size: 1.8em; }
+}

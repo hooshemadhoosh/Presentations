@@ -35,6 +35,14 @@
   pointer-events: none;
   padding: 0 0.4em;
 }
+.vplayer .vp-sub span {
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 0.45em;
+  padding: 0.08em 0.55em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.vplayer .vp-sub span:empty { display: none; }
 .vplayer.subs-off .vp-sub { display: none; }
 .vplayer .vp-bigplay {
   position: absolute;
@@ -202,6 +210,18 @@
   font-variant-numeric: tabular-nums;
 }
 .vplayer .vp-transcript button.active .t { color: #5eead4; }
+
+/* compact variant for embedding inside a slide (stage + transcript must fit
+   in the 720px slide height together with the heading) */
+.vplayer.compact { max-width: 800px; }
+.vplayer.compact .vp-transcript { max-height: 96px; }
+.vplayer.compact .vp-transcript button { font-size: 13.5px; line-height: 1.8; }
+
+/* narrow screens: hide the volume slider (mute button stays) */
+@media (max-width: 700px) {
+  .vplayer .vp-vol { display: none; }
+  .vplayer .vp-transcript { max-height: 110px; }
+}
 
 /* fullscreen: the whole player (video + controls + transcript) goes full */
 .vplayer:fullscreen {
