@@ -185,8 +185,8 @@
 .vplayer .vp-speedmenu {
   position: absolute;
   bottom: 52px;
-  background: #0d3a34;
-  border: 1px solid rgba(94, 234, 212, 0.3);
+  background: #06231f;
+  border: 1px solid rgba(94, 234, 212, 0.5);
   border-radius: 10px;
   padding: 4px;
   display: none;
@@ -198,9 +198,9 @@
   width: 100%;
   text-align: center;
   font-family: 'Arad', Tahoma, sans-serif;
-  font-size: 14px;
+  font-size: 15px;
   padding: 6px 14px;
-  color: #c9e8e2;
+  color: #e8f5f2;
 }
 .vplayer .vp-speedmenu button.on { color: #5eead4; }
 
