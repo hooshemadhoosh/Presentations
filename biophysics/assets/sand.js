@@ -345,6 +345,9 @@
 
   async function go(dir) {
     if (window.closeBioModal) window.closeBioModal();
+    // On a phone Reveal never starts (deck.js skips it) — navigation
+    // there is stackedNav, so go() must never run without Reveal ready.
+    if (!Reveal.isReady || !Reveal.isReady()) return;
     if (transitioning || reduced) {
       if (dir > 0) Reveal.next(); else Reveal.prev();
       return;
@@ -484,7 +487,10 @@
   }
 
   function init() {
-    dbg('init: Reveal ready, sand active');
+    // Controls work whether or not Reveal started: on a phone Reveal
+    // never starts (deck.js skips it) and the nav buttons scroll the
+    // document instead, so set the controls up immediately.
+    dbg('init: sand controls active');
     document.addEventListener('keydown', onKey, true);
     var rev = document.querySelector('.reveal');
     rev.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -500,33 +506,42 @@
     if (btnNext) btnNext.addEventListener('click', function () {
       if (isStacked()) stackedNav(1); else go(1);
     });
-    // Cover: the title assembles the same way as a slide transition —
-    // spread, gentle swirl, then settle into the cover text.
-    if (!reduced) {
-      setTimeout(async function () {
-        var cover = Reveal.getCurrentSlide();
-        var safety = setTimeout(function () { cover.classList.remove('sand-hide'); }, 5000);
-        try {
-          cover.classList.add('sand-hide');
-          var snap = await snapshotSlide(cover);
-          if (!snap) { cover.classList.remove('sand-hide'); return; }
-          var parts = makeParticles(snap);
-          dbg('cover spread parts=' + parts.length);
-          await phaseSpread(parts, 600);
-          var grains = await phaseVortex(parts, parts, 800);
-          await phaseSettle(grains, 600);
-          await revealSlide(cover, grains);
-        } catch (e) {
-          dbg('cover EXCEPTION ' + e.message);
-          cover.classList.remove('sand-hide');
-          ctx.clearRect(0, 0, W, H);
-        } finally {
-          clearTimeout(safety);
-        }
-      }, 350);
+    // Cover intro: only on desktop, once Reveal is ready. On a phone
+    // the deck is a scrolling document and the cover must simply stay
+    // visible — the intro (which hides the cover while it builds) would
+    // blank the first screen.
+    if (!reduced && !isStacked()) {
+      if (Reveal.isReady && Reveal.isReady()) coverIntro();
+      else Reveal.on('ready', coverIntro);
     }
   }
 
-  if (Reveal.isReady && Reveal.isReady()) init();
-  else Reveal.on('ready', init);
+  // Cover: the title assembles the same way as a slide transition —
+  // spread, gentle swirl, then settle into the cover text.
+  function coverIntro() {
+    if (reduced || isStacked()) return;
+    setTimeout(async function () {
+      var cover = Reveal.getCurrentSlide();
+      var safety = setTimeout(function () { cover.classList.remove('sand-hide'); }, 5000);
+      try {
+        cover.classList.add('sand-hide');
+        var snap = await snapshotSlide(cover);
+        if (!snap) { cover.classList.remove('sand-hide'); return; }
+        var parts = makeParticles(snap);
+        dbg('cover spread parts=' + parts.length);
+        await phaseSpread(parts, 600);
+        var grains = await phaseVortex(parts, parts, 800);
+        await phaseSettle(grains, 600);
+        await revealSlide(cover, grains);
+      } catch (e) {
+        dbg('cover EXCEPTION ' + e.message);
+        cover.classList.remove('sand-hide');
+        ctx.clearRect(0, 0, W, H);
+      } finally {
+        clearTimeout(safety);
+      }
+    }, 350);
+  }
+
+  init();
 })();
