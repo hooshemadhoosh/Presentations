@@ -129,7 +129,9 @@
             hx: sx, hy: sy,
             x: sx, y: sy,
             vx: 0, vy: 0,
-            swirl: Math.random() < 0.5 ? -1 : 1,
+            // All grains swirl the SAME way: mixed directions made a
+            // four-armed pinwheel instead of one coherent galaxy spiral.
+            swirl: 1,
             r: snap.data[i], g: snap.data[i + 1], b: snap.data[i + 2],
             s: 0.8 + Math.random() * 1.0
           });

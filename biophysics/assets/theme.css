@@ -53,6 +53,10 @@ html, body { background: var(--bg); }
 .reveal.rtl .slides h3, .reveal.rtl .slides h4 {
   font-family: 'Arad', Tahoma, sans-serif !important;
 }
+/* Video slides need the height: tighten the heading so the player +
+   transcript fit inside the 720px slide instead of clipping. */
+.reveal .slides section.video-slide h2 { font-size: 1.35em; margin: 0.1em 0 0.15em; }
+.reveal .slides section.video-slide .muted { margin: 0 0 0.3em; }
 /* Slide counter: faint Persian "اسلاید ۳ از ۴۱" at the bottom centre. */
 #slide-count {
   position: fixed;
