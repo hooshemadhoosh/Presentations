@@ -44,6 +44,30 @@ html, body { background: var(--bg); }
 /* The sand transition hides the real slide while its grains are the
    content (sand.js). */
 .reveal .slides section.sand-hide { opacity: 0 !important; }
+/* reveal.css forces a generic sans-serif on RTL headings with a very
+   specific selector (.reveal.rtl .slides h1...) — that beat our Arad
+   rule and left the headings in an ugly fallback font. Override it with
+   the same selector (later stylesheet wins) plus !important. */
+.reveal.rtl .slides,
+.reveal.rtl .slides h1, .reveal.rtl .slides h2,
+.reveal.rtl .slides h3, .reveal.rtl .slides h4 {
+  font-family: 'Arad', Tahoma, sans-serif !important;
+}
+/* Slide counter: faint Persian "اسلاید ۳ از ۴۱" at the bottom centre. */
+#slide-count {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  pointer-events: none;
+  color: var(--muted);
+  opacity: 0.55;
+  font-family: 'Arad', Tahoma, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+}
+html.mobile-stack #slide-count { display: none; }
 /* reveal.js paints its own .reveal-viewport white by default — that was
    covering the dark body background entirely. Transparent lets the body
    background (and the network canvas behind the slides) show through. */

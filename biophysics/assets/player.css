@@ -243,8 +243,8 @@
 
 /* compact variant for embedding inside a slide (stage + transcript must fit
    in the 720px slide height together with the heading and the card padding) */
-.vplayer.compact { max-width: 640px; }
-.vplayer.compact .vp-transcript { max-height: 110px; }
+.vplayer.compact { max-width: 600px; }
+.vplayer.compact .vp-transcript { max-height: 84px; }
 .vplayer.compact .vp-transcript button { font-size: 13.5px; line-height: 1.8; }
 
 /* narrow screens: hide the volume slider (mute button stays); controls

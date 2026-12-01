@@ -68,17 +68,10 @@
         var off = document.createElement('canvas');
         off.width = cw; off.height = ch;
         var ctx = off.getContext('2d');
-        // Card frame: bright outline + a translucent fill so the whole
-        // card dissolves, not just the letters.
-        var card = slide.querySelector('.card');
-        if (card) {
-          var cr = card.getBoundingClientRect();
-          var cx = (cr.left - rect.left) * scale, cy = (cr.top - rect.top) * scale;
-          ctx.fillStyle = 'rgba(45,212,191,0.55)';
-          ctx.fillRect(cx, cy, cr.width * scale, cr.height * scale);
-          ctx.strokeStyle = '#5eead4'; ctx.lineWidth = 2;
-          ctx.strokeRect(cx, cy, cr.width * scale, cr.height * scale);
-        }
+        // Only the slide's own content (text and elements) becomes sand:
+        // the card's frame and background are NOT sampled, so the card
+        // itself never turns into sand — it simply hides with the slide
+        // while its texts and elements break apart.
         // Every visible character's rect, in the text colour.
         var walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT, null);
         var node, count = 0;
@@ -158,6 +151,16 @@
       g.addColorStop(1, 'rgba(45,212,191,0)');
       ctx.fillStyle = g;
       ctx.fillRect(glow.x - glow.r, glow.y - glow.r, glow.r * 2, glow.r * 2);
+      // accretion ring + bright core: the black-hole point itself
+      ctx.beginPath();
+      ctx.arc(glow.x, glow.y, 26, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(94,234,212,' + (0.8 * glow.a).toFixed(3) + ')';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(glow.x, glow.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(240,253,250,' + glow.a.toFixed(3) + ')';
+      ctx.fill();
     }
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
@@ -189,24 +192,30 @@
     });
   }
 
-  // Phase 2 — converge: every grain arcs into one point at the centre.
+  // Phase 2 — converge: every grain spirals around the centre like a
+  // black hole / galaxy — winding faster as it falls in — and sinks into
+  // one bright point.
   function phaseConverge(parts, dur) {
     var cx = W / 2, cy = H / 2;
+    var maxR = Math.sqrt(cx * cx + cy * cy);
     return new Promise(function (resolve) {
       var start = performance.now();
-      parts.forEach(function (p) { p.fx = p.x; p.fy = p.y; });
+      parts.forEach(function (p) {
+        var dx = p.x - cx, dy = p.y - cy;
+        p.r0 = Math.sqrt(dx * dx + dy * dy) || 1;
+        p.a0 = Math.atan2(dy, dx);
+        // outer grains wind more turns than inner ones
+        p.turns = 1.25 + (p.r0 / maxR) * 0.75;
+      });
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
-        var e = t * t * t; // accelerate into the point
-        var sw = Math.sin(Math.PI * t);
+        var e = t * t; // accelerate inward
         for (var i = 0; i < parts.length; i++) {
           var p = parts[i];
-          var dx = cx - p.fx, dy = cy - p.fy;
-          var dist = Math.sqrt(dx * dx + dy * dy) || 1;
-          var px = -dy / dist, py = dx / dist; // perpendicular
-          var sway = sw * dist * 0.14 * p.swirl;
-          p.x = p.fx + dx * e + px * sway;
-          p.y = p.fy + dy * e + py * sway;
+          var r = p.r0 * (1 - e);
+          var a = p.a0 + p.swirl * p.turns * Math.PI * 2 * e;
+          p.x = cx + r * Math.cos(a);
+          p.y = cy + r * Math.sin(a);
         }
         drawParts(parts, 1, { x: cx, y: cy, r: 90, a: t });
         if (t < 1) requestAnimationFrame(frame); else resolve();
@@ -215,27 +224,29 @@
     });
   }
 
-  // Phase 3 — build: grains burst out from the centre and land as the
-  // new slide's content.
+  // Phase 3 — build: grains spiral out from the centre point and land
+  // as the new slide's content (the black hole running in reverse).
   function phaseBuild(parts, dur) {
+    var cx = W / 2, cy = H / 2;
+    var maxR = Math.sqrt(cx * cx + cy * cy);
     return new Promise(function (resolve) {
       var start = performance.now();
       parts.forEach(function (p) {
-        var a = Math.random() * Math.PI * 2, r = Math.random() * 24;
-        p.x = W / 2 + Math.cos(a) * r;
-        p.y = H / 2 + Math.sin(a) * r;
-        p.vx = 0; p.vy = 0;
+        var dx = p.hx - cx, dy = p.hy - cy;
+        p.r1 = Math.sqrt(dx * dx + dy * dy) || 1;
+        p.a1 = Math.atan2(dy, dx);
+        p.turns = 1.25 + (p.r1 / maxR) * 0.75;
       });
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
+        var e = 1 - Math.pow(1 - t, 2); // fast start, gentle landing
         for (var i = 0; i < parts.length; i++) {
           var p = parts[i];
-          var dx = p.hx - p.x, dy = p.hy - p.y;
-          p.vx = p.vx * 0.82 + dx * 0.045;
-          p.vy = p.vy * 0.82 + dy * 0.045;
-          p.x += p.vx; p.y += p.vy;
+          var r = p.r1 * e;
+          var a = p.a1 - p.swirl * p.turns * Math.PI * 2 * (1 - e);
+          p.x = cx + r * Math.cos(a);
+          p.y = cy + r * Math.sin(a);
         }
-        var e = 1 - Math.pow(1 - t, 2);
         drawParts(parts, Math.min(1, 0.35 + e));
         if (t < 1) requestAnimationFrame(frame); else resolve();
       }
@@ -245,6 +256,7 @@
 
   // Reveal the real slide under the grains, then fade the grains away.
   function revealSlide(slide, parts) {
+    dbg('reveal');
     slide.style.transition = 'opacity .3s ease';
     slide.classList.remove('sand-hide');
     var start = performance.now(), dur = 280;
@@ -325,8 +337,8 @@
         dbg('break parts=' + parts.length);
         await phaseBreak(parts, 300);
         dbg('converge');
-        await phaseConverge(parts, 550);
-        await sleep(120); // hold the bright point for a beat
+        await phaseConverge(parts, 700);
+        await sleep(150); // hold the bright point for a beat
       } else {
         dbg('snap1 NULL -> burst fallback');
         await burst();
@@ -341,7 +353,7 @@
       if (snap2) {
         var parts2 = makeParticles(snap2);
         dbg('build parts=' + parts2.length);
-        await phaseBuild(parts2, 650);
+        await phaseBuild(parts2, 700);
         await revealSlide(to, parts2);
       } else {
         dbg('snap2 NULL -> fade fallback');

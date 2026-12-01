@@ -5,7 +5,7 @@ Reveal.initialize({
   keyboard: false, // sand.js owns keys (fragments + sand)
   touch: false, // sand.js owns swipe
   progress: true,
-  slideNumber: true,
+  slideNumber: false, // the deck shows its own Persian counter instead (#slide-count)
   hash: true,
   controls: false, // the deck uses its own big labelled nav buttons (.deck-nav)
   center: true,
@@ -32,3 +32,17 @@ Reveal.on('slidechanged', function () {
     if (!v.closest('.present')) v.pause();
   });
 });
+
+// Slide counter ("اسلاید ۳ از ۴۱") in faint type at the bottom centre.
+var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+function faNum(n) { return String(n).replace(/\d/g, function (d) { return FA_DIGITS[+d]; }); }
+function updateCount() {
+  var el = document.getElementById('slide-count');
+  if (!el) return;
+  var idx = Reveal.getIndices().h;
+  var total = Reveal.getTotalSlides();
+  el.textContent = 'اسلاید ' + faNum(idx + 1) + ' از ' + faNum(total);
+}
+Reveal.on('slidechanged', updateCount);
+if (Reveal.isReady && Reveal.isReady()) updateCount();
+else Reveal.on('ready', updateCount);
