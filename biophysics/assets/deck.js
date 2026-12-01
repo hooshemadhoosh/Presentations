@@ -2,6 +2,8 @@
 Reveal.initialize({
   rtl: true,
   transition: 'none', // the sand transition intercepts navigation (sand.js)
+  keyboard: false, // sand.js owns keys (fragments + sand)
+  touch: false, // sand.js owns swipe
   progress: true,
   slideNumber: true,
   hash: true,

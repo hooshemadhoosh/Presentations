@@ -1,0 +1,290 @@
+// sand.js — the signature slide transition: slide content dissolves into
+// sand-like particles that fall away, then the next slide gathers from
+// particles. Snapshot via SVG foreignObject (the browser itself renders it,
+// so Persian letter-shaping stays correct — html2canvas breaks it).
+// Any failure falls back to a plain instant switch (never a stuck deck).
+(function () {
+  'use strict';
+  var canvas = document.getElementById('sand');
+  if (!canvas || !window.Reveal) return;
+  var ctx = canvas.getContext('2d');
+  var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  var W = 0, H = 0;
+  var transitioning = false;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---- snapshot ---------------------------------------------------------
+  function collectCss() {
+    var css = '';
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      try {
+        var rules = document.styleSheets[i].cssRules;
+        if (!rules) continue;
+        for (var j = 0; j < rules.length; j++) css += rules[j].cssText + '\n';
+      } catch (e) { /* cross-origin sheet: skip */ }
+    }
+    return css;
+  }
+
+  function prepareClone(slide) {
+    var clone = slide.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.style.cssText = 'position:static;transform:none;left:0;top:0;width:100%;height:100%;margin:0;';
+    // Videos, canvases and iframes cannot be snapshotted: replace with a box.
+    clone.querySelectorAll('video, canvas, iframe').forEach(function (n) {
+      var box = document.createElement('div');
+      box.textContent = '▶';
+      box.style.cssText = 'background:#06231f;border:1px solid rgba(94,234,212,.35);border-radius:16px;color:#5eead4;display:flex;align-items:center;justify-content:center;font-size:64px;width:100%;aspect-ratio:16/9;';
+      n.replaceWith(box);
+    });
+    // Images must become data URIs inside an SVG-as-image.
+    clone.querySelectorAll('img').forEach(function (img) {
+      try {
+        if (img.complete && img.naturalWidth) {
+          var c = document.createElement('canvas');
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          c.getContext('2d').drawImage(img, 0, 0);
+          img.src = c.toDataURL('image/png');
+        } else {
+          img.remove();
+        }
+      } catch (e) { img.remove(); }
+    });
+    return clone;
+  }
+
+  function snapshotSlide(slide) {
+    return new Promise(function (resolve) {
+      try {
+        var rect = slide.getBoundingClientRect();
+        var sw = Math.max(320, Math.round(rect.width));
+        var sh = Math.max(200, Math.round(rect.height));
+        var scale = Math.min(1, 640 / sw);
+        var cw = Math.round(sw * scale), ch = Math.round(sh * scale);
+        var clone = prepareClone(slide);
+        var svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="' + sw + '" height="' + sh + '">' +
+          '<foreignObject width="100%" height="100%">' +
+          '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + sw + 'px;height:' + sh + 'px;">' +
+          '<style>' + collectCss().replace(/<\//g, '<\\/') + '</style>' +
+          new XMLSerializer().serializeToString(clone) +
+          '</div></foreignObject></svg>';
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var off = document.createElement('canvas');
+            off.width = cw; off.height = ch;
+            var octx = off.getContext('2d');
+            octx.drawImage(img, 0, 0, cw, ch);
+            var data = octx.getImageData(0, 0, cw, ch).data;
+            URL.revokeObjectURL(img.src);
+            resolve({ data: data, w: cw, h: ch, rect: rect });
+          } catch (e) { resolve(null); }
+        };
+        img.onerror = function () { resolve(null); };
+        img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+        setTimeout(function () { resolve(null); }, 1200); // never hang the deck
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  // ---- particles --------------------------------------------------------
+  function makeParticles(snap) {
+    var step = (W < 700 || H < 500) ? 6 : 4;
+    var parts = [];
+    var max = 12000;
+    for (var y = 0; y < snap.h; y += step) {
+      for (var x = 0; x < snap.w; x += step) {
+        var i = (y * snap.w + x) * 4;
+        if (snap.data[i + 3] > 128) {
+          var sx = snap.rect.left + (x / snap.w) * snap.rect.width;
+          var sy = snap.rect.top + (y / snap.h) * snap.rect.height;
+          parts.push({
+            hx: sx, hy: sy,
+            x: sx, y: sy,
+            vx: 0, vy: 0,
+            r: snap.data[i], g: snap.data[i + 1], b: snap.data[i + 2],
+            s: 1 + Math.random() * 1.4
+          });
+          if (parts.length >= max) return parts;
+        }
+      }
+    }
+    return parts;
+  }
+
+  function drawParts(parts, alpha) {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',' + alpha.toFixed(3) + ')';
+      ctx.fillRect(p.x, p.y, p.s, p.s);
+    }
+  }
+
+  function animate(parts, phase, dur) {
+    return new Promise(function (resolve) {
+      var start = performance.now();
+      function frame(now) {
+        var t = Math.min(1, (now - start) / dur);
+        if (phase === 'out') {
+          for (var i = 0; i < parts.length; i++) {
+            var p = parts[i];
+            p.vy += 0.35;
+            p.vx += (Math.random() - 0.5) * 0.6;
+            p.x += p.vx; p.y += p.vy;
+          }
+          drawParts(parts, 1 - t);
+        } else {
+          for (var j = 0; j < parts.length; j++) {
+            var q = parts[j];
+            var dx = q.hx - q.x, dy = q.hy - q.y;
+            q.vx = q.vx * 0.82 + dx * 0.045;
+            q.vy = q.vy * 0.82 + dy * 0.045;
+            q.x += q.vx; q.y += q.vy;
+          }
+          var e = 1 - Math.pow(1 - t, 2);
+          drawParts(parts, Math.min(1, e * 1.4));
+        }
+        if (t < 1) requestAnimationFrame(frame);
+        else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  // ---- navigation -------------------------------------------------------
+  function hasNextFragment() {
+    var cur = Reveal.getCurrentSlide();
+    return cur && cur.querySelector('.fragment:not(.visible)');
+  }
+  function hasPrevFragment() {
+    var cur = Reveal.getCurrentSlide();
+    return cur && cur.querySelector('.fragment.visible');
+  }
+
+  async function go(dir) {
+    if (transitioning || reduced) {
+      if (dir > 0) Reveal.next(); else Reveal.prev();
+      return;
+    }
+    if (dir > 0 && Reveal.isLastSlide()) return;
+    if (dir < 0 && Reveal.isFirstSlide()) return;
+    transitioning = true;
+    try {
+      var from = Reveal.getCurrentSlide();
+      var snap = await snapshotSlide(from);
+      if (snap) {
+        var parts = makeParticles(snap);
+        // scatter a little first so the dissolve reads as grains, not a fade
+        parts.forEach(function (p) {
+          p.vx = (Math.random() - 0.5) * 2;
+          p.vy = -Math.random() * 2;
+        });
+        await animate(parts, 'out', 550);
+      }
+      if (dir > 0) Reveal.next(); else Reveal.prev();
+      // let the new slide lay out, then gather its particles
+      await new Promise(function (r) { setTimeout(r, 60); });
+      var to = Reveal.getCurrentSlide();
+      var snap2 = await snapshotSlide(to);
+      if (snap2) {
+        var parts2 = makeParticles(snap2);
+        parts2.forEach(function (p) {
+          p.x = p.hx + (Math.random() - 0.5) * 260;
+          p.y = p.hy + (Math.random() - 0.5) * 200 + 120;
+          p.vx = 0; p.vy = 0;
+        });
+        await animate(parts2, 'in', 700);
+      }
+      ctx.clearRect(0, 0, W, H);
+    } catch (e) {
+      try { if (dir > 0) Reveal.next(); else Reveal.prev(); } catch (e2) { /* ignore */ }
+    }
+    transitioning = false;
+  }
+
+  function onKey(e) {
+    if (transitioning) { e.preventDefault(); return; }
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
+    // In RTL, ArrowLeft means "next".
+    if (e.key === 'ArrowLeft' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      if (e.key === ' ' && hasNextFragment()) { Reveal.nextFragment(); return; }
+      go(1);
+    } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
+      e.preventDefault();
+      if (hasPrevFragment()) { Reveal.prevFragment(); return; }
+      go(-1);
+    } else if (e.key === 'Home') { e.preventDefault(); Reveal.slide(0); }
+    else if (e.key === 'End') { e.preventDefault(); Reveal.slide(Number.MAX_SAFE_INTEGER); }
+  }
+
+  // touch swipe (Reveal touch is off; we own it)
+  var tx = 0, ty = 0;
+  function onTouchStart(e) {
+    if (e.touches.length !== 1) return;
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  }
+  function onTouchEnd(e) {
+    if (transitioning || tx === 0) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    var dy = e.changedTouches[0].clientY - ty;
+    tx = 0; ty = 0;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+      // RTL: swipe left = next
+      go(dx < 0 ? 1 : -1);
+    } else if (Math.abs(dy) > 60) {
+      go(dy < 0 ? 1 : -1);
+    }
+  }
+
+  function onControlClick(e) {
+    var b = e.target.closest('.navigate-left, .navigate-right, .navigate-up, .navigate-down');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (b.classList.contains('navigate-left')) go(1);       // RTL: left = next
+    else if (b.classList.contains('navigate-right')) go(-1);
+    else if (b.classList.contains('navigate-down')) go(1);
+    else go(-1);
+  }
+
+  function init() {
+    document.addEventListener('keydown', onKey, true);
+    var rev = document.querySelector('.reveal');
+    rev.addEventListener('touchstart', onTouchStart, { passive: true });
+    rev.addEventListener('touchend', onTouchEnd, { passive: true });
+    document.addEventListener('click', onControlClick, true);
+    // Cover: assemble the title from particles once on load.
+    if (!reduced) {
+      setTimeout(async function () {
+        var snap = await snapshotSlide(Reveal.getCurrentSlide());
+        if (!snap) return;
+        var parts = makeParticles(snap);
+        parts.forEach(function (p) {
+          p.x = p.hx + (Math.random() - 0.5) * 300;
+          p.y = p.hy + (Math.random() - 0.5) * 220 + 140;
+        });
+        await animate(parts, 'in', 900);
+        ctx.clearRect(0, 0, W, H);
+      }, 350);
+    }
+  }
+
+  if (Reveal.isReady && Reveal.isReady()) init();
+  else Reveal.on('ready', init);
+})();
