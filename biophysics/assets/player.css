@@ -8,12 +8,33 @@
   overflow: hidden;
   max-width: 1060px;
   margin: 0 auto;
+  position: relative; /* the speed menu anchors to this box */
 }
 .vplayer .vp-stage {
   position: relative;
-  background: #000;
+  background: linear-gradient(160deg, #0d3a34, #041f1b);
   aspect-ratio: 16 / 9;
 }
+/* Poster: an opaque dark panel with the video title, shown until the first
+   play. It hides the blank white box the <video> element shows before any
+   frame loads, and never returns once the video has played. */
+.vplayer .vp-poster {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 18px 13%;
+  background: linear-gradient(160deg, #0d3a34, #041f1b);
+  color: #5eead4;
+  font-family: 'Arad', Tahoma, sans-serif;
+  font-size: clamp(16px, 2.6vw, 26px);
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.8;
+  pointer-events: none;
+}
+.vplayer.has-played .vp-poster { display: none; }
 .vplayer .vp-stage video {
   display: block;
   width: 100%;
@@ -44,12 +65,16 @@
 }
 .vplayer .vp-sub span:empty { display: none; }
 .vplayer.subs-off .vp-sub { display: none; }
+/* Big play button: sits in the upper part of the stage, clear of the
+   subtitle zone at the bottom, so it never covers subtitle words. */
 .vplayer .vp-bigplay {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 84px;
-  height: 84px;
+  top: 24%;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   border: none;
   background: rgba(20, 184, 166, 0.92);
@@ -87,6 +112,9 @@
 }
 .vplayer .vp-controls button:hover { background: rgba(94, 234, 212, 0.14); color: #5eead4; }
 .vplayer .vp-controls button.on { color: #5eead4; background: rgba(94, 234, 212, 0.16); }
+/* subtitles off must look off: the CC button dims instead of staying
+   highlighted (the old 'on' class alone was ambiguous after a click). */
+.vplayer .vp-controls button.cc-off { opacity: 0.45; }
 .vplayer .vp-controls button svg { width: 21px; height: 21px; }
 .vplayer .vp-speed {
   width: auto !important;
@@ -151,10 +179,12 @@
   accent-color: #2dd4bf;
   cursor: pointer;
 }
+/* The menu is positioned by JS above the speed button (its left edge is
+   set from the button's offset); without that it floated to the far left
+   of the screen because .vplayer was not a positioned ancestor. */
 .vplayer .vp-speedmenu {
   position: absolute;
   bottom: 52px;
-  inset-inline-end: 8px;
   background: #0d3a34;
   border: 1px solid rgba(94, 234, 212, 0.3);
   border-radius: 10px;
@@ -212,19 +242,30 @@
 .vplayer .vp-transcript button.active .t { color: #5eead4; }
 
 /* compact variant for embedding inside a slide (stage + transcript must fit
-   in the 720px slide height together with the heading) */
-.vplayer.compact { max-width: 760px; }
-.vplayer.compact .vp-transcript { max-height: 90px; }
+   in the 720px slide height together with the heading and the card padding) */
+.vplayer.compact { max-width: 660px; }
+.vplayer.compact .vp-transcript { max-height: 120px; }
 .vplayer.compact .vp-transcript button { font-size: 13.5px; line-height: 1.8; }
 
-/* narrow screens: hide the volume slider (mute button stays) */
+/* narrow screens: hide the volume slider (mute button stays); controls
+   become real 44px tap targets with a thicker progress bar. */
 @media (max-width: 700px) {
   .vplayer .vp-vol { display: none; }
-  .vplayer .vp-transcript { max-height: 110px; }
+  .vplayer .vp-transcript { max-height: 150px; }
+  .vplayer .vp-transcript button { font-size: 15px; line-height: 1.9; }
+  .vplayer .vp-controls { padding: 8px 6px; gap: 4px; }
+  .vplayer .vp-controls button { width: 44px; height: 44px; }
+  .vplayer .vp-controls button svg { width: 24px; height: 24px; }
+  .vplayer .vp-speed { font-size: 15px; min-width: 48px; }
+  .vplayer .vp-time { font-size: 14px; }
+  .vplayer .vp-progress .vp-track { height: 8px; }
+  .vplayer .vp-bigplay { width: 68px; height: 68px; }
 }
 
-/* fullscreen: the whole player (video + controls + transcript) goes full */
-.vplayer:fullscreen {
+/* fullscreen: the whole player (video + controls + transcript) goes full.
+   The stage gets a DETERMINATE height (flex:1 alone let it collapse to 0
+   in some browsers, leaving the video invisible while the timer ran). */
+.vplayer:fullscreen, .vplayer.pseudo-fs {
   border-radius: 0;
   border: none;
   max-width: none;
@@ -234,9 +275,15 @@
   flex-direction: column;
   background: #000;
 }
-.vplayer:fullscreen .vp-stage { flex: 1; aspect-ratio: auto; min-height: 0; }
-.vplayer:fullscreen .vp-transcript { max-height: 26vh; }
-.vplayer:fullscreen .vp-sub { font-size: clamp(18px, 3.2vw, 34px); }
+.vplayer:fullscreen .vp-stage, .vplayer.pseudo-fs .vp-stage {
+  flex: none;
+  aspect-ratio: auto;
+  min-height: 0;
+  height: calc(100% - 52px - 22vh);
+}
+.vplayer:fullscreen .vp-controls, .vplayer.pseudo-fs .vp-controls { flex: none; }
+.vplayer:fullscreen .vp-transcript, .vplayer.pseudo-fs .vp-transcript { max-height: 22vh; flex: none; }
+.vplayer:fullscreen .vp-sub, .vplayer.pseudo-fs .vp-sub { font-size: clamp(18px, 3.2vw, 34px); }
 
 /* pseudo-fullscreen: same layout as real fullscreen, for browsers that
    refuse the Fullscreen API (headless/automated ones) */
@@ -244,13 +291,4 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  max-width: none;
-  border-radius: 0;
-  border: none;
-  display: flex;
-  flex-direction: column;
-  background: #000;
 }
-.vplayer.pseudo-fs .vp-stage { flex: 1; aspect-ratio: auto; min-height: 0; }
-.vplayer.pseudo-fs .vp-transcript { max-height: 26vh; }
-.vplayer.pseudo-fs .vp-sub { font-size: clamp(18px, 3.2vw, 34px); }

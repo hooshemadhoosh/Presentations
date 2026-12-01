@@ -37,8 +37,9 @@
     // the player with no subtitles and an empty transcript. Resolve the
     // named global properly (var files work via window; const via Function).
     function resolveCues(name) {
+      if (!name) return []; // videos without subtitles (e.g. Persian Dinani)
       if (window[name]) return window[name];
-      try { return Function('return (' + name + ')')(); } catch (e) { return []; }
+      try { var v = Function('return (' + name + ')')(); return Array.isArray(v) ? v : []; } catch (e) { return []; }
     }
     var cues = resolveCues(root.dataset.cues);
     video.src = root.dataset.video;
@@ -106,6 +107,8 @@
       return b;
     });
     root.appendChild(tr);
+    // no subtitles: hide the CC toggle and the empty transcript panel
+    if (cues.length === 0) { btnCC.style.display = 'none'; tr.style.display = 'none'; }
 
     function escapeHtml(s) {
       return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -113,6 +116,7 @@
 
     function setPlaying(p) {
       root.classList.toggle('playing', p);
+      if (p) root.classList.add('has-played'); // the poster never returns
       btnPlay.innerHTML = p ? ICONS.pause : ICONS.play;
     }
     function togglePlay() { if (video.paused) video.play(); else video.pause(); }
@@ -140,7 +144,7 @@
         subSpan.textContent = idx >= 0 ? cues[idx].text : '';
         cueBtns.forEach(function (b, j) { b.classList.toggle('active', j === idx); });
         if (idx >= 0 && cueBtns[idx]) {
-          cueBtns[idx].scrollIntoView({ block: 'nearest' });
+          cueBtns[idx].scrollIntoView({ block: 'center' });
         }
       }
     });
@@ -169,13 +173,19 @@
 
     btnSpeed.addEventListener('click', function (e) {
       e.stopPropagation();
+      // Anchor the menu above the speed button: its left edge lines up with
+      // the button's left edge (relative to the player box).
+      var pr = root.getBoundingClientRect(), br = btnSpeed.getBoundingClientRect();
+      speedMenu.style.left = (br.left - pr.left) + 'px';
       speedMenu.classList.toggle('open');
     });
     document.addEventListener('click', function () { speedMenu.classList.remove('open'); });
 
     btnCC.addEventListener('click', function () {
       root.classList.toggle('subs-off');
-      btnCC.classList.toggle('on', !root.classList.contains('subs-off'));
+      var off = root.classList.contains('subs-off');
+      btnCC.classList.toggle('on', !off);
+      btnCC.classList.toggle('cc-off', off);
     });
     btnMute.addEventListener('click', function () {
       video.muted = !video.muted;
