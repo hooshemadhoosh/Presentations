@@ -323,10 +323,16 @@ html.mobile-stack #slide-count { display: none; }
   font-weight: 700;
 }
 .cover h1 {
-  margin: 0.15em 0 0.2em;
-  /* The title is the focal mystery: a gradient from teal (clarity)
-     through turquoise (light) to violet (the unknown). */
-  background: linear-gradient(120deg, #5eead4 0%, #40e0d0 45%, #a78bfa 100%);
+  /* width: fit-content shrinks the h1 to the text itself (it is a flex
+     item, so it would otherwise be full-width and the gradient would
+     span the whole card — the violet end would fall outside the text
+     and never be seen). 90deg: horizontal, violet at the right (where
+     reading starts) fading to teal at the left. */
+  width: fit-content;
+  margin: 0.15em auto 0.2em;
+  /* The title is the focal mystery: a gradient from violet (the unknown,
+     where reading starts) through turquoise (light) to teal (clarity). */
+  background: linear-gradient(90deg, #5eead4 0%, #40e0d0 55%, #a78bfa 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;

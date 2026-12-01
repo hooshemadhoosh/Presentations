@@ -1,22 +1,20 @@
-// sand.js — the signature slide transition, in four phases:
-//   1. break + spread (SLOW) — the slide's own content turns into very
-//      fine sand grains (the real slide hides the instant the grains
-//      form, so the grains ARE the content) and the grains drift apart,
-//      spreading out a little — loose sand, gently;
-//   2. infall (FAST) — the grains are pulled into the centre, speeding
-//      up as they fall, all turning the SAME way (one vortex);
-//   3. orbit (SLOWER) — the grains circle the centre as a compact disc
-//      and tighten into one bright point;
-//   4. build (FAST) — the black hole runs in reverse: grains spiral out
-//      from the point and land as the new slide, then the real slide
-//      fades in under them.
-// The vortex is differential: a grain's winding depends on how far its
-// home is from the centre, so grains near the centre turn more — they
-// are FASTER than the grains at the edges — and the disc shears into
-// visible spiral arms, like a galaxy.
-// The snapshot samples the live DOM (each character's rect via Range +
-// the card frame), so Persian letter-shaping stays correct — html2canvas
-// breaks it — and no SVG/canvas taint can occur.
+// sand.js — the signature slide transition (v12 spec):
+//   1. spread (SLOW) — the slide's own content turns into sand grains
+//      that spread OUT well: the grains clearly move apart from each
+//      other, at full size (never shrunk), and never sink into the page;
+//   2. vortex (SLOW) — the grains rotate around the centre as a gentle
+//      vortex, slow enough to follow with the eye, all turning the SAME
+//      way (DIR = 1); inner grains turn faster than the outer ones
+//      (differential winding); the grain COUNT morphs to the next
+//      slide's count — grains fade in when the next slide is denser,
+//      fade out when it is sparser — and the grains never collapse to
+//      a point or burst out of one;
+//   3. settle — the grains STOP, then move to the new slide's letter
+//      positions and connect into its content; the real slide fades in
+//      under them.
+// The snapshot samples the live DOM (each character's rect via Range),
+// so Persian letter-shaping stays correct — html2canvas breaks it —
+// and no SVG/canvas taint can occur.
 // Any failure falls back to a burst of particles (never a stuck deck).
 (function () {
   'use strict';
@@ -118,6 +116,7 @@
   // Fine sand: the snapshot is sampled adaptively so the grain count stays
   // near a target (dense slides get a coarser step, sparse slides a finer
   // one) instead of truncating the bottom of the slide once a cap is hit.
+  // Grains keep their size through the whole transition (never shrunk).
   function makeParticles(snap) {
     var small = (W < 700 || H < 500);
     var target = small ? 9000 : 16000;
@@ -139,12 +138,9 @@
           parts.push({
             hx: sx, hy: sy,
             x: sx, y: sy,
-            // Home radius from the centre: the vortex winds each grain
-            // by an amount that depends on it, so inner grains (small
-            // rHome) turn more — they are faster than the outer ones.
-            rHome: Math.sqrt(Math.pow(sx - W / 2, 2) + Math.pow(sy - H / 2, 2)),
+            fa: 1, // fade alpha (1 = fully visible)
             r: snap.data[i], g: snap.data[i + 1], b: snap.data[i + 2],
-            s: 0.8 + Math.random() * 1.0
+            s: 1.0 + Math.random() * 1.2
           });
         }
       }
@@ -155,55 +151,39 @@
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-  function drawParts(parts, alpha, glow) {
+  function drawParts(parts, alpha) {
     ctx.clearRect(0, 0, W, H);
-    if (glow && glow.a > 0.01) {
-      // The black hole's heart is violet (the mystery) with a turquoise
-      // accretion glow (the light) around it.
-      var g = ctx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, glow.r);
-      g.addColorStop(0, 'rgba(196,181,253,' + (0.6 * glow.a).toFixed(3) + ')');
-      g.addColorStop(0.4, 'rgba(64,224,208,' + (0.28 * glow.a).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(64,224,208,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(glow.x - glow.r, glow.y - glow.r, glow.r * 2, glow.r * 2);
-      // accretion ring + bright core: the black-hole point itself
-      ctx.beginPath();
-      ctx.arc(glow.x, glow.y, 26, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(64,224,208,' + (0.8 * glow.a).toFixed(3) + ')';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(glow.x, glow.y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(237,233,254,' + glow.a.toFixed(3) + ')';
-      ctx.fill();
-    }
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
-      ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',' + alpha.toFixed(3) + ')';
+      var a = alpha * (p.fa !== undefined ? p.fa : 1);
+      if (a <= 0.01) continue;
+      ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',' + a.toFixed(3) + ')';
       ctx.fillRect(p.x, p.y, p.s, p.s);
     }
   }
 
-  // Phase 1 — break + spread (SLOW): the text dissolves into grains
-  // and the grains drift apart, spreading out a little — loose sand.
-  function phaseBreakSpread(parts, dur) {
+  // Phase 1 — spread (SLOW): the text dissolves into grains and the
+  // grains drift WELL apart — a clear, wide spread, at full size, with
+  // a gentle ease-out so the eye can follow each grain.
+  function phaseSpread(parts, dur) {
     var cx = W / 2, cy = H / 2;
     return new Promise(function (resolve) {
       var start = performance.now();
       parts.forEach(function (p) {
         var dx = p.hx - cx, dy = p.hy - cy;
         var d = Math.sqrt(dx * dx + dy * dy) || 1;
-        // outward radial drift (the spread) + a small random scatter
-        p.sx = (dx / d) * 0.45 + (Math.random() - 0.5) * 0.5;
-        p.sy = (dy / d) * 0.45 + (Math.random() - 0.5) * 0.5;
+        // strong outward radial drift (the spread) + a generous scatter
+        // + a slight tangential push, so the cloud already hints at a swirl
+        p.sx = (dx / d) * 0.9 + (Math.random() - 0.5) * 1.0 + (-dy / d) * 0.25;
+        p.sy = (dy / d) * 0.9 + (Math.random() - 0.5) * 1.0 + (dx / d) * 0.25;
       });
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
         var e = 1 - Math.pow(1 - t, 2); // gentle ease-out: slow and soft
         for (var i = 0; i < parts.length; i++) {
           var p = parts[i];
-          p.x = p.hx + p.sx * e * 80;
-          p.y = p.hy + p.sy * e * 80;
+          p.x = p.hx + p.sx * e * 160;
+          p.y = p.hy + p.sy * e * 160;
         }
         drawParts(parts, 1);
         if (t < 1) requestAnimationFrame(frame); else resolve();
@@ -212,93 +192,89 @@
     });
   }
 
-  // Phase 2 — infall (FAST): the grains are pulled into the centre,
-  // accelerating as they fall, all turning the same way. Inner grains
-  // wind more turns in the same time, so they are faster — the
-  // differential rotation that shears the cloud into spiral arms.
-  function phaseInfall(parts, dur) {
+  // Phase 2 — vortex (SLOW): the grains rotate around the centre as a
+  // gentle vortex, slow enough to follow with the eye. The radius never
+  // shrinks — nothing sinks into the page. Inner grains turn more in
+  // the same time (differential winding: they are faster than the outer
+  // ones). While swirling, the count morphs to the next slide's count:
+  // grains fade in (fa 0 -> 1) when the next slide is denser, fade out
+  // (fa 1 -> 0) when it is sparser. Each grain remembers its target
+  // (the new slide's letter position) for the settle phase.
+  function phaseVortex(oldParts, newParts, dur) {
     var cx = W / 2, cy = H / 2;
     var maxR = Math.sqrt(cx * cx + cy * cy);
+    var grains = [];
+    var n = Math.max(oldParts.length, newParts.length);
+    for (var i = 0; i < n; i++) {
+      var g;
+      if (i < oldParts.length && i < newParts.length) {
+        // kept: starts at the old (spread) position, targets the new one
+        var o = oldParts[i];
+        g = { x: o.x, y: o.y, tx: newParts[i].hx, ty: newParts[i].hy,
+              fa: 1, fa0: 1, fa1: 1,
+              r: o.r, g: o.g, b: o.b, s: o.s };
+      } else if (i < oldParts.length) {
+        // excess old grain: swirls, then fades out (next slide is sparser)
+        var o2 = oldParts[i];
+        g = { x: o2.x, y: o2.y, tx: null, ty: null,
+              fa: 1, fa0: 1, fa1: 0,
+              r: o2.r, g: o2.g, b: o2.b, s: o2.s };
+      } else {
+        // new grain: fades in at its target position (next slide is denser)
+        var nw = newParts[i];
+        g = { x: nw.hx, y: nw.hy, tx: nw.hx, ty: nw.hy,
+              fa: 0, fa0: 0, fa1: 1,
+              r: nw.r, g: nw.g, b: nw.b, s: nw.s };
+      }
+      var dx = g.x - cx, dy = g.y - cy;
+      g.r0 = Math.sqrt(dx * dx + dy * dy) || 1;
+      g.a0 = Math.atan2(dy, dx);
+      // turns during the vortex: 0.35 at the edge .. 1.1 near the centre
+      g.wind = 0.35 + (1 - g.r0 / maxR) * 0.75;
+      grains.push(g);
+    }
+    dbg('vortex grains=' + grains.length + ' old=' + oldParts.length + ' new=' + newParts.length);
     return new Promise(function (resolve) {
       var start = performance.now();
-      parts.forEach(function (p) {
-        var dx = p.x - cx, dy = p.y - cy;
-        p.r0 = Math.sqrt(dx * dx + dy * dy) || 1;
-        p.a0 = Math.atan2(dy, dx);
-        p.wind = 0.3 + (1 - p.rHome / maxR) * 0.6; // 0.3 edge .. 0.9 centre
-      });
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
-        var e = t * t; // accelerate inward
-        for (var i = 0; i < parts.length; i++) {
-          var p = parts[i];
-          var r = p.r0 * (1 - 0.88 * e); // compress to 12% of the radius
+        var e = t; // steady, unhurried: the eye can follow each grain
+        for (var i = 0; i < grains.length; i++) {
+          var p = grains[i];
           var a = p.a0 + DIR * p.wind * Math.PI * 2 * e;
-          p.x = cx + r * Math.cos(a);
-          p.y = cy + r * Math.sin(a);
+          p.x = cx + p.r0 * Math.cos(a); // radius NEVER shrinks: no sinking
+          p.y = cy + p.r0 * Math.sin(a);
+          p.fa = p.fa0 + (p.fa1 - p.fa0) * e;
         }
-        drawParts(parts, 1, { x: cx, y: cy, r: 120, a: t * 0.5 });
-        if (t < 1) requestAnimationFrame(frame); else resolve();
+        drawParts(grains, 1);
+        if (t < 1) requestAnimationFrame(frame); else resolve(grains);
       }
       requestAnimationFrame(frame);
     });
   }
 
-  // Phase 3 — orbit (SLOWER): the grains circle the centre as a compact
-  // disc, winding steadily, and tighten into one bright point.
-  function phaseOrbit(parts, dur) {
-    var cx = W / 2, cy = H / 2;
-    var maxR = Math.sqrt(cx * cx + cy * cy);
+  // Phase 3 — settle: the grains STOP (the swirl freezes), then ease
+  // into the new slide's letter positions and connect into its content.
+  function phaseSettle(grains, dur) {
     return new Promise(function (resolve) {
       var start = performance.now();
-      parts.forEach(function (p) {
-        var dx = p.x - cx, dy = p.y - cy;
-        p.r0 = Math.sqrt(dx * dx + dy * dy) || 1;
-        p.a0 = Math.atan2(dy, dx);
-        p.wind = 0.5 + (1 - p.rHome / maxR) * 0.8; // 0.5 edge .. 1.3 centre
+      var moving = [];
+      grains.forEach(function (p) {
+        if (p.tx === null || p.fa < 0.5) return; // faded-out grains stay gone
+        moving.push(p);
+        p.x0 = p.x; p.y0 = p.y;
       });
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
-        var e = t; // steady, unhurried collapse
-        for (var i = 0; i < parts.length; i++) {
-          var p = parts[i];
-          var r = p.r0 * (1 - e);
-          var a = p.a0 + DIR * p.wind * Math.PI * 2 * e;
-          p.x = cx + r * Math.cos(a);
-          p.y = cy + r * Math.sin(a);
+        var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // ease-in-out
+        for (var i = 0; i < moving.length; i++) {
+          var p = moving[i];
+          p.x = p.x0 + (p.tx - p.x0) * e;
+          p.y = p.y0 + (p.ty - p.y0) * e;
+          p.fa = 1;
         }
-        drawParts(parts, 1, { x: cx, y: cy, r: 90, a: 0.5 + t * 0.5 });
-        if (t < 1) requestAnimationFrame(frame); else resolve();
-      }
-      requestAnimationFrame(frame);
-    });
-  }
-
-  // Phase 4 — build (FAST): the black hole runs in reverse — grains
-  // spiral out from the centre point and land as the new slide.
-  function phaseBuild(parts, dur) {
-    var cx = W / 2, cy = H / 2;
-    var maxR = Math.sqrt(cx * cx + cy * cy);
-    return new Promise(function (resolve) {
-      var start = performance.now();
-      parts.forEach(function (p) {
-        var dx = p.hx - cx, dy = p.hy - cy;
-        p.r1 = Math.sqrt(dx * dx + dy * dy) || 1;
-        p.a1 = Math.atan2(dy, dx);
-        p.wind = 0.5 + (1 - p.rHome / maxR) * 0.8;
-      });
-      function frame(now) {
-        var t = Math.min(1, (now - start) / dur);
-        var e = 1 - Math.pow(1 - t, 2); // fast start, gentle landing
-        for (var i = 0; i < parts.length; i++) {
-          var p = parts[i];
-          var r = p.r1 * e;
-          var a = p.a1 - DIR * p.wind * Math.PI * 2 * (1 - e);
-          p.x = cx + r * Math.cos(a);
-          p.y = cy + r * Math.sin(a);
-        }
-        drawParts(parts, Math.min(1, 0.35 + e));
-        if (t < 1) requestAnimationFrame(frame); else resolve();
+        drawParts(grains, 1);
+        if (t < 1) requestAnimationFrame(frame); else resolve(grains);
       }
       requestAnimationFrame(frame);
     });
@@ -337,6 +313,7 @@
         hx: W / 2, hy: H / 2,
         x: W / 2 + Math.cos(a) * r, y: H / 2 + Math.sin(a) * r,
         vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4,
+        fa: 1,
         r: 45, g: 212, b: 191, s: 1 + Math.random() * 1.6
       });
     }
@@ -379,34 +356,40 @@
     var from = Reveal.getCurrentSlide();
     try {
       var snap = await snapshotSlide(from);
-      if (snap) {
-        var parts = makeParticles(snap);
+      var oldParts = snap ? makeParticles(snap) : null;
+      if (oldParts) {
         // The grains ARE the content now: hide the real slide the instant
         // the grains form, so the break-apart is real, not grains drawn
         // over intact text.
         from.classList.add('sand-hide');
-        dbg('break+spread parts=' + parts.length);
-        await phaseBreakSpread(parts, 500); // slow: dissolve + spread
-        dbg('infall');
-        await phaseInfall(parts, 400);      // fast: pulled into the centre
-        dbg('orbit');
-        await phaseOrbit(parts, 450);       // slower: circle the centre
-        await sleep(100); // hold the bright point for a beat
+        dbg('spread parts=' + oldParts.length);
+        await phaseSpread(oldParts, 800); // slow: dissolve + spread wide
       } else {
         dbg('snap1 NULL -> burst fallback');
         await burst();
       }
+      // Change slide while the grains are the content (both slides stay
+      // hidden), then snapshot the new slide so the vortex can morph the
+      // grain count toward it.
       if (dir > 0) Reveal.next(); else Reveal.prev();
       var to = Reveal.getCurrentSlide();
       from.classList.remove('sand-hide');
-      // Keep the new slide hidden until its grains have built it.
       to.classList.add('sand-hide');
       await sleep(60); // let the new slide lay out
       var snap2 = await snapshotSlide(to);
-      if (snap2) {
+      if (snap2 && oldParts) {
+        var newParts = makeParticles(snap2);
+        dbg('vortex new=' + newParts.length);
+        var grains = await phaseVortex(oldParts, newParts, 1500); // slow swirl
+        dbg('settle');
+        await phaseSettle(grains, 650); // stop, connect, build the new slide
+        await revealSlide(to, grains);
+      } else if (snap2) {
         var parts2 = makeParticles(snap2);
         dbg('build parts=' + parts2.length);
-        await phaseBuild(parts2, 400); // fast: spiral out and land
+        await phaseSettle(parts2.map(function (p) {
+          return { x: p.hx, y: p.hy, tx: p.hx, ty: p.hy, fa: 1, r: p.r, g: p.g, b: p.b, s: p.s };
+        }), 1);
         await revealSlide(to, parts2);
       } else {
         dbg('snap2 NULL -> fade fallback');
@@ -517,20 +500,22 @@
     if (btnNext) btnNext.addEventListener('click', function () {
       if (isStacked()) stackedNav(1); else go(1);
     });
-    // Cover: the title builds from a burst of grains out of the centre
-    // point — the same language as the slide transitions.
+    // Cover: the title assembles the same way as a slide transition —
+    // spread, gentle swirl, then settle into the cover text.
     if (!reduced) {
       setTimeout(async function () {
         var cover = Reveal.getCurrentSlide();
-        var safety = setTimeout(function () { cover.classList.remove('sand-hide'); }, 4000);
+        var safety = setTimeout(function () { cover.classList.remove('sand-hide'); }, 5000);
         try {
           cover.classList.add('sand-hide');
           var snap = await snapshotSlide(cover);
           if (!snap) { cover.classList.remove('sand-hide'); return; }
           var parts = makeParticles(snap);
-          dbg('cover build parts=' + parts.length);
-          await phaseBuild(parts, 700);
-          await revealSlide(cover, parts);
+          dbg('cover spread parts=' + parts.length);
+          await phaseSpread(parts, 600);
+          var grains = await phaseVortex(parts, parts, 800);
+          await phaseSettle(grains, 600);
+          await revealSlide(cover, grains);
         } catch (e) {
           dbg('cover EXCEPTION ' + e.message);
           cover.classList.remove('sand-hide');
