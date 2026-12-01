@@ -1,8 +1,14 @@
-// sand.js — the signature slide transition: slide content dissolves into
-// sand-like particles that fall away, then the next slide gathers from
-// particles. The snapshot samples the live DOM (each character's rect via
-// Range + the card frame), so Persian letter-shaping stays correct —
-// html2canvas breaks it — and no SVG/canvas taint can occur.
+// sand.js — the signature slide transition, in three phases:
+//   1. break apart — the slide's own content (text or image) turns into
+//      very fine sand grains (the real slide hides the instant the grains
+//      form, so the grains ARE the content, not an overlay on top of it);
+//   2. converge — every grain arcs into a single bright point at the
+//      centre of the page;
+//   3. build — the grains burst out from that point and land as the new
+//      slide's content, then the real slide fades in under them.
+// The snapshot samples the live DOM (each character's rect via Range +
+// the card frame), so Persian letter-shaping stays correct — html2canvas
+// breaks it — and no SVG/canvas taint can occur.
 // Any failure falls back to a burst of particles (never a stuck deck).
 (function () {
   'use strict';
@@ -56,7 +62,7 @@
         var rect = slide.getBoundingClientRect();
         var sw = Math.max(320, Math.round(rect.width));
         var sh = Math.max(200, Math.round(rect.height));
-        var scale = Math.min(1, 560 / sw);
+        var scale = Math.min(1, 800 / sw);
         var cw = Math.round(sw * scale), ch = Math.round(sh * scale);
         dbg('snap: ' + sw + 'x' + sh + ' -> ' + cw + 'x' + ch + ' (dom)');
         var off = document.createElement('canvas');
@@ -105,32 +111,54 @@
   }
 
   // ---- particles --------------------------------------------------------
+  // Fine sand: the snapshot is sampled adaptively so the grain count stays
+  // near a target (dense slides get a coarser step, sparse slides a finer
+  // one) instead of truncating the bottom of the slide once a cap is hit.
   function makeParticles(snap) {
-    var step = (W < 700 || H < 500) ? 6 : 4;
+    var small = (W < 700 || H < 500);
+    var target = small ? 9000 : 16000;
+    // Pass 1: estimate the opaque area with a coarse step.
+    var est = 0, estStep = 4;
+    for (var y = 0; y < snap.h; y += estStep) {
+      for (var x = 0; x < snap.w; x += estStep) {
+        if (snap.data[(y * snap.w + x) * 4 + 3] > 128) est++;
+      }
+    }
+    var step = Math.max(small ? 3 : 2, Math.round(Math.sqrt(est * estStep * estStep / target)));
     var parts = [];
-    var max = 12000;
-    for (var y = 0; y < snap.h; y += step) {
-      for (var x = 0; x < snap.w; x += step) {
-        var i = (y * snap.w + x) * 4;
+    for (var yy = 0; yy < snap.h; yy += step) {
+      for (var xx = 0; xx < snap.w; xx += step) {
+        var i = (yy * snap.w + xx) * 4;
         if (snap.data[i + 3] > 128) {
-          var sx = snap.rect.left + (x / snap.w) * snap.rect.width;
-          var sy = snap.rect.top + (y / snap.h) * snap.rect.height;
+          var sx = snap.rect.left + (xx / snap.w) * snap.rect.width;
+          var sy = snap.rect.top + (yy / snap.h) * snap.rect.height;
           parts.push({
             hx: sx, hy: sy,
             x: sx, y: sy,
             vx: 0, vy: 0,
+            swirl: Math.random() < 0.5 ? -1 : 1,
             r: snap.data[i], g: snap.data[i + 1], b: snap.data[i + 2],
-            s: 1 + Math.random() * 1.4
+            s: 0.8 + Math.random() * 1.0
           });
-          if (parts.length >= max) return parts;
         }
       }
     }
+    dbg('grains: step=' + step + ' parts=' + parts.length);
     return parts;
   }
 
-  function drawParts(parts, alpha) {
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function drawParts(parts, alpha, glow) {
     ctx.clearRect(0, 0, W, H);
+    if (glow && glow.a > 0.01) {
+      var g = ctx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, glow.r);
+      g.addColorStop(0, 'rgba(94,234,212,' + (0.55 * glow.a).toFixed(3) + ')');
+      g.addColorStop(0.4, 'rgba(45,212,191,' + (0.25 * glow.a).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(45,212,191,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(glow.x - glow.r, glow.y - glow.r, glow.r * 2, glow.r * 2);
+    }
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
       ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',' + alpha.toFixed(3) + ')';
@@ -138,35 +166,103 @@
     }
   }
 
-  function animate(parts, phase, dur) {
+  // Phase 1 — break apart: the grains shiver loose from the content.
+  function phaseBreak(parts, dur) {
     return new Promise(function (resolve) {
       var start = performance.now();
+      parts.forEach(function (p) {
+        p.vx = (Math.random() - 0.5) * 1.6;
+        p.vy = (Math.random() - 0.5) * 1.6;
+      });
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
-        if (phase === 'out') {
-          for (var i = 0; i < parts.length; i++) {
-            var p = parts[i];
-            p.vy += 0.35;
-            p.vx += (Math.random() - 0.5) * 0.6;
-            p.x += p.vx; p.y += p.vy;
-          }
-          drawParts(parts, 1 - t);
-        } else {
-          for (var j = 0; j < parts.length; j++) {
-            var q = parts[j];
-            var dx = q.hx - q.x, dy = q.hy - q.y;
-            q.vx = q.vx * 0.82 + dx * 0.045;
-            q.vy = q.vy * 0.82 + dy * 0.045;
-            q.x += q.vx; q.y += q.vy;
-          }
-          var e = 1 - Math.pow(1 - t, 2);
-          drawParts(parts, Math.min(1, e * 1.4));
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i];
+          p.vx = p.vx * 0.88 + (Math.random() - 0.5) * 0.9;
+          p.vy = p.vy * 0.88 + (Math.random() - 0.5) * 0.9;
+          p.x += p.vx; p.y += p.vy;
         }
-        if (t < 1) requestAnimationFrame(frame);
-        else resolve();
+        drawParts(parts, 1);
+        if (t < 1) requestAnimationFrame(frame); else resolve();
       }
       requestAnimationFrame(frame);
     });
+  }
+
+  // Phase 2 — converge: every grain arcs into one point at the centre.
+  function phaseConverge(parts, dur) {
+    var cx = W / 2, cy = H / 2;
+    return new Promise(function (resolve) {
+      var start = performance.now();
+      parts.forEach(function (p) { p.fx = p.x; p.fy = p.y; });
+      function frame(now) {
+        var t = Math.min(1, (now - start) / dur);
+        var e = t * t * t; // accelerate into the point
+        var sw = Math.sin(Math.PI * t);
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i];
+          var dx = cx - p.fx, dy = cy - p.fy;
+          var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          var px = -dy / dist, py = dx / dist; // perpendicular
+          var sway = sw * dist * 0.14 * p.swirl;
+          p.x = p.fx + dx * e + px * sway;
+          p.y = p.fy + dy * e + py * sway;
+        }
+        drawParts(parts, 1, { x: cx, y: cy, r: 90, a: t });
+        if (t < 1) requestAnimationFrame(frame); else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  // Phase 3 — build: grains burst out from the centre and land as the
+  // new slide's content.
+  function phaseBuild(parts, dur) {
+    return new Promise(function (resolve) {
+      var start = performance.now();
+      parts.forEach(function (p) {
+        var a = Math.random() * Math.PI * 2, r = Math.random() * 24;
+        p.x = W / 2 + Math.cos(a) * r;
+        p.y = H / 2 + Math.sin(a) * r;
+        p.vx = 0; p.vy = 0;
+      });
+      function frame(now) {
+        var t = Math.min(1, (now - start) / dur);
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i];
+          var dx = p.hx - p.x, dy = p.hy - p.y;
+          p.vx = p.vx * 0.82 + dx * 0.045;
+          p.vy = p.vy * 0.82 + dy * 0.045;
+          p.x += p.vx; p.y += p.vy;
+        }
+        var e = 1 - Math.pow(1 - t, 2);
+        drawParts(parts, Math.min(1, 0.35 + e));
+        if (t < 1) requestAnimationFrame(frame); else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  // Reveal the real slide under the grains, then fade the grains away.
+  function revealSlide(slide, parts) {
+    slide.style.transition = 'opacity .3s ease';
+    slide.classList.remove('sand-hide');
+    var start = performance.now(), dur = 280;
+    return new Promise(function (resolve) {
+      function frame(now) {
+        var t = Math.min(1, (now - start) / dur);
+        drawParts(parts, 1 - t);
+        if (t < 1) requestAnimationFrame(frame); else resolve();
+      }
+      requestAnimationFrame(frame);
+    }).then(function () {
+      ctx.clearRect(0, 0, W, H);
+      setTimeout(function () { slide.style.transition = ''; }, 350);
+    });
+  }
+
+  function clearSandHide() {
+    document.querySelectorAll('.sand-hide').forEach(function (s) { s.classList.remove('sand-hide'); });
   }
 
   // Generic sand burst used when a snapshot fails, so a transition is
@@ -182,7 +278,20 @@
         r: 45, g: 212, b: 191, s: 1 + Math.random() * 1.6
       });
     }
-    return animate(parts, 'out', 500);
+    return new Promise(function (resolve) {
+      var start = performance.now(), dur = 500;
+      function frame(now) {
+        var t = Math.min(1, (now - start) / dur);
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i];
+          p.vy += 0.35; p.vx += (Math.random() - 0.5) * 0.6;
+          p.x += p.vx; p.y += p.vy;
+        }
+        drawParts(parts, 1 - t);
+        if (t < 1) requestAnimationFrame(frame); else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
   }
 
   // ---- navigation -------------------------------------------------------
@@ -204,49 +313,47 @@
     if (dir < 0 && Reveal.isFirstSlide()) return;
     transitioning = true;
     dbg('go ' + (dir > 0 ? 'next' : 'prev'));
+    var from = Reveal.getCurrentSlide();
     try {
-      var from = Reveal.getCurrentSlide();
       var snap = await snapshotSlide(from);
       if (snap) {
         var parts = makeParticles(snap);
-        dbg('dissolve parts=' + parts.length);
-        // scatter a little first so the dissolve reads as grains, not a fade
-        parts.forEach(function (p) {
-          p.vx = (Math.random() - 0.5) * 2;
-          p.vy = -Math.random() * 2;
-        });
-        await animate(parts, 'out', 550);
+        // The grains ARE the content now: hide the real slide the instant
+        // the grains form, so the break-apart is real, not grains drawn
+        // over intact text.
+        from.classList.add('sand-hide');
+        dbg('break parts=' + parts.length);
+        await phaseBreak(parts, 300);
+        dbg('converge');
+        await phaseConverge(parts, 550);
+        await sleep(120); // hold the bright point for a beat
       } else {
         dbg('snap1 NULL -> burst fallback');
         await burst();
       }
       if (dir > 0) Reveal.next(); else Reveal.prev();
-      // let the new slide lay out, then gather its particles
-      await new Promise(function (r) { setTimeout(r, 60); });
       var to = Reveal.getCurrentSlide();
+      from.classList.remove('sand-hide');
+      // Keep the new slide hidden until its grains have built it.
+      to.classList.add('sand-hide');
+      await sleep(60); // let the new slide lay out
       var snap2 = await snapshotSlide(to);
       if (snap2) {
         var parts2 = makeParticles(snap2);
-        dbg('assemble parts=' + parts2.length);
-        parts2.forEach(function (p) {
-          p.x = p.hx + (Math.random() - 0.5) * 260;
-          p.y = p.hy + (Math.random() - 0.5) * 200 + 120;
-          p.vx = 0; p.vy = 0;
-        });
-        await animate(parts2, 'in', 700);
+        dbg('build parts=' + parts2.length);
+        await phaseBuild(parts2, 650);
+        await revealSlide(to, parts2);
       } else {
         dbg('snap2 NULL -> fade fallback');
         to.style.transition = 'opacity .45s ease';
-        to.style.opacity = '0';
-        await new Promise(function (r) {
-          requestAnimationFrame(function () { to.style.opacity = '1'; setTimeout(r, 480); });
-        });
+        to.classList.remove('sand-hide');
+        await sleep(480);
         to.style.transition = '';
-        to.style.opacity = '';
       }
       ctx.clearRect(0, 0, W, H);
     } catch (e) {
       dbg('go EXCEPTION ' + e.message);
+      clearSandHide();
       try { if (dir > 0) Reveal.next(); else Reveal.prev(); } catch (e2) { /* ignore */ }
     }
     transitioning = false;
@@ -341,18 +448,27 @@
     if (btnNext) btnNext.addEventListener('click', function () {
       if (isStacked()) stackedNav(1); else go(1);
     });
-    // Cover: assemble the title from particles once on load.
+    // Cover: the title builds from a burst of grains out of the centre
+    // point — the same language as the slide transitions.
     if (!reduced) {
       setTimeout(async function () {
-        var snap = await snapshotSlide(Reveal.getCurrentSlide());
-        if (!snap) return;
-        var parts = makeParticles(snap);
-        parts.forEach(function (p) {
-          p.x = p.hx + (Math.random() - 0.5) * 300;
-          p.y = p.hy + (Math.random() - 0.5) * 220 + 140;
-        });
-        await animate(parts, 'in', 900);
-        ctx.clearRect(0, 0, W, H);
+        var cover = Reveal.getCurrentSlide();
+        var safety = setTimeout(function () { cover.classList.remove('sand-hide'); }, 4000);
+        try {
+          cover.classList.add('sand-hide');
+          var snap = await snapshotSlide(cover);
+          if (!snap) { cover.classList.remove('sand-hide'); return; }
+          var parts = makeParticles(snap);
+          dbg('cover build parts=' + parts.length);
+          await phaseBuild(parts, 900);
+          await revealSlide(cover, parts);
+        } catch (e) {
+          dbg('cover EXCEPTION ' + e.message);
+          cover.classList.remove('sand-hide');
+          ctx.clearRect(0, 0, W, H);
+        } finally {
+          clearTimeout(safety);
+        }
       }, 350);
     }
   }

@@ -198,28 +198,40 @@
     });
 
     function isFS() { return document.fullscreenElement === root || root.classList.contains('pseudo-fs'); }
+    function enterPseudoFS() {
+      root.classList.add('pseudo-fs');
+      btnFS.innerHTML = ICONS.fsExit;
+    }
+    // Guards the delayed fallback: a later toggle or a fullscreen exit
+    // invalidates any pending "did fullscreen engage?" check.
+    var fsToken = 0;
     function toggleFS() {
-      if (document.fullscreenElement === root) { document.exitFullscreen(); return; }
+      if (document.fullscreenElement === root) { fsToken++; document.exitFullscreen(); return; }
       if (root.classList.contains('pseudo-fs')) {
+        fsToken++;
         root.classList.remove('pseudo-fs');
         btnFS.innerHTML = ICONS.fs;
         return;
       }
+      var token = ++fsToken;
       if (root.requestFullscreen) {
         var p = root.requestFullscreen();
         // Some browsers (headless/automated ones) refuse fullscreen: fall
         // back to a CSS pseudo-fullscreen so the button still works.
-        if (p && p.catch) p.catch(function () {
-          root.classList.add('pseudo-fs');
-          btnFS.innerHTML = ICONS.fsExit;
-        });
+        if (p && p.catch) p.catch(function () { enterPseudoFS(); });
+        // And some neither reject nor enter fullscreen (silent failure):
+        // if nothing engaged shortly after the request, use pseudo-fs.
+        setTimeout(function () {
+          if (token !== fsToken) return;
+          if (document.fullscreenElement !== root && !root.classList.contains('pseudo-fs')) enterPseudoFS();
+        }, 800);
       } else {
-        root.classList.add('pseudo-fs');
-        btnFS.innerHTML = ICONS.fsExit;
+        enterPseudoFS();
       }
     }
     btnFS.addEventListener('click', toggleFS);
     document.addEventListener('fullscreenchange', function () {
+      if (!isFS()) fsToken++;
       btnFS.innerHTML = isFS() ? ICONS.fsExit : ICONS.fs;
     });
 

@@ -37,6 +37,13 @@ html, body { background: var(--bg); }
   background: transparent;
   z-index: 1;
 }
+/* Arad on every text in the deck, no exceptions: buttons and inputs do
+   not inherit font-family, and the old .ltr rule put English terms in
+   Georgia — both left visible non-Arad text on the slides. */
+.reveal, .reveal * { font-family: 'Arad', Tahoma, sans-serif; }
+/* The sand transition hides the real slide while its grains are the
+   content (sand.js). */
+.reveal .slides section.sand-hide { opacity: 0 !important; }
 /* reveal.js paints its own .reveal-viewport white by default — that was
    covering the dark body background entirely. Transparent lets the body
    background (and the network canvas behind the slides) show through. */
@@ -59,10 +66,17 @@ html, body { background: var(--bg); }
 .reveal .slides section .card {
   position: relative;
   overflow: hidden;
-  width: min(1060px, 94%);
+  /* Relative sizing: the card fills the slide (96% wide, at least 88%
+     tall) and the content centres vertically inside it, instead of a
+     fixed-pixel box floating in the middle of the page. */
+  width: 96%;
+  min-height: 88%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   margin: 0 auto;
   border: 1.5px solid transparent;
-  border-radius: 22px;
+  border-radius: 0.7em;
   /* Circuit card: a teal gradient border, a glowing node at each corner,
      and a live current travelling along the top and bottom edges. */
   background:
@@ -76,7 +90,7 @@ html, body { background: var(--bg); }
   background-size: 12px 12px, 12px 12px, 12px 12px, 12px 12px, auto, auto;
   background-repeat: no-repeat;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 42px rgba(45, 212, 191, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  padding: 26px 40px;
+  padding: 2% 4%;
   text-align: center;
   box-sizing: border-box;
 }
@@ -129,31 +143,31 @@ html, body { background: var(--bg); }
   text-transform: none;
   letter-spacing: 0;
 }
-.reveal h1 { font-size: 2.1em; font-weight: 900; }
-.reveal h2 { font-size: 1.5em; }
-.reveal h3 { font-size: 1.15em; color: var(--teal-bright); }
+.reveal h1 { font-size: 2.3em; font-weight: 900; }
+.reveal h2 { font-size: 1.65em; }
+.reveal h3 { font-size: 1.28em; color: var(--teal-bright); }
 .reveal p, .reveal li {
-  font-size: 0.85em;
+  font-size: 0.95em;
   line-height: 2;
   color: var(--ink);
 }
 .reveal .muted { color: var(--muted); }
 .reveal strong { color: var(--teal-soft); font-weight: 700; }
 .reveal a { color: var(--teal-bright); }
-.reveal .ltr { direction: ltr; unicode-bidi: embed; font-family: Georgia, 'Times New Roman', serif; }
+.reveal .ltr { direction: ltr; unicode-bidi: embed; font-family: 'Arad', Tahoma, sans-serif; }
 .reveal blockquote {
   background: var(--card);
   border-right: 4px solid var(--teal);
   border-left: none;
   padding: 0.6em 0.9em;
-  font-size: 0.92em;
+  font-size: 1em;
   line-height: 2;
   box-shadow: none;
   text-align: center;
 }
 .reveal blockquote p { margin: 0; }
 .reveal blockquote footer {
-  font-size: 0.85em;
+  font-size: 0.95em;
   color: var(--ink);
   margin-top: 0.4em;
   line-height: 1.9;
@@ -168,13 +182,13 @@ html, body { background: var(--bg); }
 .reveal .defbox .deflabel {
   color: var(--teal-bright);
   font-weight: 700;
-  font-size: 0.75em;
+  font-size: 0.85em;
   margin-bottom: 0.3em;
 }
 .reveal .defbox p { margin: 0; }
 .reveal .kicker {
   color: var(--teal-bright);
-  font-size: 0.65em;
+  font-size: 0.72em;
   font-weight: 700;
   letter-spacing: 0;
 }
@@ -183,12 +197,12 @@ html, body { background: var(--bg); }
   top: 0.4em;
   inset-inline-start: 0.6em;
   color: var(--muted);
-  font-size: 0.6em;
+  font-size: 0.68em;
 }
 
 /* cover */
 .cover .bismillah {
-  font-size: 1.05em;
+  font-size: 1.18em;
   color: var(--teal-soft);
   margin-bottom: 0.9em;
   font-weight: 700;
@@ -196,12 +210,12 @@ html, body { background: var(--bg); }
 .cover h1 { margin: 0.15em 0 0.2em; }
 .cover .subtitle {
   color: var(--muted);
-  font-size: 0.85em;
+  font-size: 0.95em;
   line-height: 2;
 }
 .cover .names {
   margin-top: 1.2em;
-  font-size: 0.9em;
+  font-size: 1.02em;
   line-height: 2.1;
 }
 .cover .names b { color: var(--ink); }
@@ -213,7 +227,7 @@ html, body { background: var(--bg); }
   list-style: none;
   margin: 0.6em 0 0;
   padding: 0;
-  font-size: 0.8em;
+  font-size: 0.92em;
   line-height: 2.3;
   text-align: center;
 }
@@ -228,7 +242,7 @@ html, body { background: var(--bg); }
   border-radius: 50%;
   background: rgba(45, 212, 191, 0.16);
   color: var(--teal-soft);
-  font-size: 0.8em;
+  font-size: 0.9em;
   margin-inline-end: 0.6em;
   font-weight: 700;
 }
@@ -247,7 +261,7 @@ html, body { background: var(--bg); }
   border: 1px solid var(--card-line);
   border-radius: 14px;
   padding: 0.7em 0.9em;
-  font-size: 0.8em;
+  font-size: 0.92em;
   line-height: 2;
 }
 .verdicts .v b { display: block; color: var(--teal-soft); margin-bottom: 0.2em; }
@@ -352,6 +366,6 @@ html.mobile-stack .reveal .slides section .card {
 }
 html.mobile-stack .reveal .progress,
 html.mobile-stack .reveal .slide-number { display: none !important; }
-html.mobile-stack .reveal .slides section .card h2 { font-size: 1.3em; }
+html.mobile-stack .reveal .slides section .card h2 { font-size: 1.4em; }
 html.mobile-stack .reveal .slides section .card p,
 html.mobile-stack .reveal .slides section .card li { font-size: 1em; }

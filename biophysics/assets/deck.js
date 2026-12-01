@@ -11,7 +11,7 @@ Reveal.initialize({
   center: true,
   width: 1280,
   height: 720,
-  margin: 0.04,
+  margin: 0.02,
   plugins: window.RevealNotes ? [window.RevealNotes] : []
 });
 
