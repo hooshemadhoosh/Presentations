@@ -1,16 +1,18 @@
-// sand.js — the signature slide transition (v14 spec):
-//   1. spread (SLOW) — the slide's own content turns into sand grains
-//      that spread OUT well: the grains clearly move apart from each
-//      other, at full size (never shrunk), and never sink into the page;
-//   2. vortex (SLOW) — the grains rotate around the centre as a gentle
-//      vortex, slow enough to follow with the eye, all turning the SAME
-//      way (DIR = 1); inner grains turn faster than the outer ones
-//      (differential winding); but the turn is NOT a rigid disc — every
-//      grain has its own speed (a random multiplier on its wind) and a
-//      small wobble in its path, so the grains never move in unison;
-//      the grain COUNT morphs to the next slide's count — grains fade
-//      in when the next slide is denser, fade out when it is sparser —
-//      and the grains never collapse to a point or burst out of one;
+// sand.js — the signature slide transition (v15 spec):
+//   1. the slide's own content turns into sand grains, at full size
+//      (never shrunk), and never sinks into the page;
+//   2. swirl (SLOW) — spread and rotation happen TOGETHER, in one
+//      continuous motion: the grains spread apart (out, then back in —
+//      a breathing open-and-close) WHILE rotating around the centre as
+//      a gentle vortex, slow enough to follow with the eye, all turning
+//      the SAME way (DIR = 1); inner grains turn faster than the outer
+//      ones (differential winding); but the turn is NOT a rigid disc —
+//      every grain has its own speed (a random multiplier on its wind)
+//      and a small wobble in its path, so the grains never move in
+//      unison; the grain COUNT morphs to the next slide's count —
+//      grains fade in when the next slide is denser, fade out when it
+//      is sparser — and the grains never collapse to a point or burst
+//      out of one;
 //   3. settle — the grains STOP, then move to the new slide's letter
 //      positions and connect into its content; the real slide fades in
 //      under them.
@@ -164,45 +166,20 @@
     }
   }
 
-  // Phase 1 — spread (SLOW): the text dissolves into grains and the
-  // grains drift WELL apart — a clear, wide spread, at full size, with
-  // a gentle ease-out so the eye can follow each grain.
-  function phaseSpread(parts, dur) {
-    var cx = W / 2, cy = H / 2;
-    return new Promise(function (resolve) {
-      var start = performance.now();
-      parts.forEach(function (p) {
-        var dx = p.hx - cx, dy = p.hy - cy;
-        var d = Math.sqrt(dx * dx + dy * dy) || 1;
-        // strong outward radial drift (the spread) + a generous scatter
-        // + a slight tangential push, so the cloud already hints at a swirl
-        p.sx = (dx / d) * 0.9 + (Math.random() - 0.5) * 1.0 + (-dy / d) * 0.25;
-        p.sy = (dy / d) * 0.9 + (Math.random() - 0.5) * 1.0 + (dx / d) * 0.25;
-      });
-      function frame(now) {
-        var t = Math.min(1, (now - start) / dur);
-        var e = 1 - Math.pow(1 - t, 2); // gentle ease-out: slow and soft
-        for (var i = 0; i < parts.length; i++) {
-          var p = parts[i];
-          p.x = p.hx + p.sx * e * 160;
-          p.y = p.hy + p.sy * e * 160;
-        }
-        drawParts(parts, 1);
-        if (t < 1) requestAnimationFrame(frame); else resolve();
-      }
-      requestAnimationFrame(frame);
-    });
-  }
-
-  // Phase 2 — vortex (SLOW): the grains rotate around the centre as a
-  // gentle vortex, slow enough to follow with the eye. The radius never
-  // shrinks — nothing sinks into the page. Inner grains turn more in
-  // the same time (differential winding: they are faster than the outer
-  // ones). While swirling, the count morphs to the next slide's count:
-  // grains fade in (fa 0 -> 1) when the next slide is denser, fade out
-  // (fa 1 -> 0) when it is sparser. Each grain remembers its target
-  // (the new slide's letter position) for the settle phase.
-  function phaseVortex(oldParts, newParts, dur) {
+  // The swirl (SLOW) — spread and rotation happen TOGETHER, not one
+  // after the other. The grains break out of the slide and, in one
+  // continuous motion: spread apart (out, then back in — a breathing
+  // open-and-close) WHILE rotating around the centre as a gentle
+  // vortex. The radius never collapses to a point (no sinking) and the
+  // grains never burst out of one. Every grain has its own speed (a
+  // random multiplier on its wind) and a small wobble in its path, so
+  // the cloud never spins like a rigid page; the overall rotation is
+  // still ONE way (DIR = 1) and inner grains are faster on average.
+  // While swirling, the grain COUNT morphs to the next slide's count:
+  // grains fade in when the next slide is denser, fade out when it is
+  // sparser. Each grain remembers its target (the new slide's letter
+  // position) for the settle phase.
+  function phaseSwirl(oldParts, newParts, dur) {
     var cx = W / 2, cy = H / 2;
     var maxR = Math.sqrt(cx * cx + cy * cy);
     var grains = [];
@@ -210,63 +187,68 @@
     for (var i = 0; i < n; i++) {
       var g;
       if (i < oldParts.length && i < newParts.length) {
-        // kept: starts at the old (spread) position, targets the new one
         var o = oldParts[i];
-        g = { x: o.x, y: o.y, tx: newParts[i].hx, ty: newParts[i].hy,
+        g = { hx: o.hx, hy: o.hy, x: o.x, y: o.y,
+              tx: newParts[i].hx, ty: newParts[i].hy,
               fa: 1, fa0: 1, fa1: 1,
               r: o.r, g: o.g, b: o.b, s: o.s };
       } else if (i < oldParts.length) {
-        // excess old grain: swirls, then fades out (next slide is sparser)
         var o2 = oldParts[i];
-        g = { x: o2.x, y: o2.y, tx: null, ty: null,
+        g = { hx: o2.hx, hy: o2.hy, x: o2.x, y: o2.y,
+              tx: null, ty: null,
               fa: 1, fa0: 1, fa1: 0,
               r: o2.r, g: o2.g, b: o2.b, s: o2.s };
       } else {
-        // new grain: fades in at its target position (next slide is denser)
         var nw = newParts[i];
-        g = { x: nw.hx, y: nw.hy, tx: nw.hx, ty: nw.hy,
+        g = { hx: nw.hx, hy: nw.hy, x: nw.hx, y: nw.hy,
+              tx: nw.hx, ty: nw.hy,
               fa: 0, fa0: 0, fa1: 1,
               r: nw.r, g: nw.g, b: nw.b, s: nw.s };
       }
-      var dx = g.x - cx, dy = g.y - cy;
-      g.r0 = Math.sqrt(dx * dx + dy * dy) || 1;
-      g.a0 = Math.atan2(dy, dx);
-      // turns during the vortex: 0.35 at the edge .. 1.1 near the centre
-      // (inner grains are faster — the differential winding).
-      // But the turn must NOT be a rigid disc: every grain gets its own
-      // speed (a random multiplier on the base wind), so grains at the
-      // same radius drift apart and the cloud never spins like a solid
-      // page. The overall rotation is still ONE way (DIR), only the
-      // per-grain speed and the path wobble are random.
-      g.wind = (0.35 + (1 - g.r0 / maxR) * 0.75) * (0.65 + Math.random() * 0.7);
-      // Small organic wobble so no two grains follow the same path:
-      // the radius breathes a little (±3–8%, never a collapse) and the
-      // angle wobbles a little (±0.08–0.23 rad, never reversing).
+      // Spread direction: outward radial + generous scatter + a slight
+      // tangential push, so the cloud spreads apart in every direction.
+      var dx = g.hx - cx, dy = g.hy - cy;
+      var d = Math.sqrt(dx * dx + dy * dy) || 1;
+      g.sx = (dx / d) * 0.9 + (Math.random() - 0.5) * 1.0 + (-dy / d) * 0.25;
+      g.sy = (dy / d) * 0.9 + (Math.random() - 0.5) * 1.0 + (dx / d) * 0.25;
+      // Turns during the swirl: 0.35 at the edge .. 1.1 near the centre
+      // (inner grains faster), each with its own random speed.
+      g.wind = (0.35 + (1 - d / maxR) * 0.75) * (0.65 + Math.random() * 0.7);
+      // Small organic wobble (both start at 0, so no jump on the first
+      // frame): the radius breathes ±3–8% and the angle wobbles
+      // ±0.08–0.23 rad — never a collapse, never a reversal.
       g.wobAmp = 0.03 + Math.random() * 0.05;
       g.wobFreq = 0.5 + Math.random() * 1.5;
       g.wobPhase = Math.random() * Math.PI * 2;
+      g.wobSin0 = Math.sin(g.wobPhase);
       g.aWobAmp = 0.08 + Math.random() * 0.15;
       g.aWobFreq = 0.5 + Math.random() * 1.5;
       g.aWobPhase = Math.random() * Math.PI * 2;
+      g.aWobSin0 = Math.sin(g.aWobPhase);
       grains.push(g);
     }
-    dbg('vortex grains=' + grains.length + ' old=' + oldParts.length + ' new=' + newParts.length);
+    dbg('swirl grains=' + grains.length + ' old=' + oldParts.length + ' new=' + newParts.length);
     return new Promise(function (resolve) {
       var start = performance.now();
       function frame(now) {
         var t = Math.min(1, (now - start) / dur);
         var e = t; // steady, unhurried: the eye can follow each grain
+        // Open-then-close: 0 -> 1 -> 0, so the cloud spreads apart and
+        // comes back together WHILE it rotates.
+        var sp = Math.sin(e * Math.PI);
         for (var i = 0; i < grains.length; i++) {
           var p = grains[i];
-          // Each grain's own path: its angle advances by its own wind,
-          // wobbled a little, and its radius breathes a little around
-          // its base radius — the radius NEVER shrinks away (no sinking),
-          // and the rotation NEVER reverses (one way, DIR).
-          var a = p.a0 + DIR * p.wind * Math.PI * 2 * e +
-            p.aWobAmp * Math.sin(p.aWobPhase + p.aWobFreq * e * Math.PI * 2);
-          var r = p.r0 * (1 + p.wobAmp * Math.sin(p.wobPhase + p.wobFreq * e * Math.PI * 2));
-          p.x = cx + r * Math.cos(a);
-          p.y = cy + r * Math.sin(a);
+          // Spread position (home + outward drift), then rotate it
+          // around the centre by this grain's own angle.
+          var px = p.hx + p.sx * 160 * sp - cx;
+          var py = p.hy + p.sy * 160 * sp - cy;
+          var th = DIR * p.wind * Math.PI * 2 * e +
+            p.aWobAmp * (Math.sin(p.aWobPhase + p.aWobFreq * e * Math.PI * 2) - p.aWobSin0);
+          var c = Math.cos(th), s = Math.sin(th);
+          var rx = px * c - py * s, ry = px * s + py * c;
+          var rs = 1 + p.wobAmp * (Math.sin(p.wobPhase + p.wobFreq * e * Math.PI * 2) - p.wobSin0);
+          p.x = cx + rx * rs;
+          p.y = cy + ry * rs;
           p.fa = p.fa0 + (p.fa1 - p.fa0) * e;
         }
         drawParts(grains, 1);
@@ -386,16 +368,17 @@
       if (oldParts) {
         // The grains ARE the content now: hide the real slide the instant
         // the grains form, so the break-apart is real, not grains drawn
-        // over intact text.
+        // over intact text. Draw them once at home so the canvas is
+        // never blank while the new slide is being prepared.
         from.classList.add('sand-hide');
-        dbg('spread parts=' + oldParts.length);
-        await phaseSpread(oldParts, 800); // slow: dissolve + spread wide
+        drawParts(oldParts, 1);
+        dbg('swirl parts=' + oldParts.length);
       } else {
         dbg('snap1 NULL -> burst fallback');
         await burst();
       }
       // Change slide while the grains are the content (both slides stay
-      // hidden), then snapshot the new slide so the vortex can morph the
+      // hidden), then snapshot the new slide so the swirl can morph the
       // grain count toward it.
       if (dir > 0) Reveal.next(); else Reveal.prev();
       var to = Reveal.getCurrentSlide();
@@ -405,8 +388,10 @@
       var snap2 = await snapshotSlide(to);
       if (snap2 && oldParts) {
         var newParts = makeParticles(snap2);
-        dbg('vortex new=' + newParts.length);
-        var grains = await phaseVortex(oldParts, newParts, 1500); // slow swirl
+        dbg('swirl new=' + newParts.length);
+        // Spread AND rotation together: the cloud opens and closes
+        // while it rotates, then settles into the new slide.
+        var grains = await phaseSwirl(oldParts, newParts, 2000);
         dbg('settle');
         await phaseSettle(grains, 650); // stop, connect, build the new slide
         await revealSlide(to, grains);
@@ -551,9 +536,9 @@
         var snap = await snapshotSlide(cover);
         if (!snap) { cover.classList.remove('sand-hide'); return; }
         var parts = makeParticles(snap);
-        dbg('cover spread parts=' + parts.length);
-        await phaseSpread(parts, 600);
-        var grains = await phaseVortex(parts, parts, 800);
+        dbg('cover swirl parts=' + parts.length);
+        drawParts(parts, 1);
+        var grains = await phaseSwirl(parts, parts, 1400);
         await phaseSettle(grains, 600);
         await revealSlide(cover, grains);
       } catch (e) {
