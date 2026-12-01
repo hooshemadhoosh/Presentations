@@ -32,7 +32,15 @@
 
   function initPlayer(root) {
     var video = root.querySelector('video');
-    var cues = window[root.dataset.cues] || [];
+    // Cue files declare their array with const, which does NOT become a
+    // window property — window[name] alone would find nothing and leave
+    // the player with no subtitles and an empty transcript. Resolve the
+    // named global properly (var files work via window; const via Function).
+    function resolveCues(name) {
+      if (window[name]) return window[name];
+      try { return Function('return (' + name + ')')(); } catch (e) { return []; }
+    }
+    var cues = resolveCues(root.dataset.cues);
     video.src = root.dataset.video;
     video.preload = 'metadata';
     video.playsInline = true;
@@ -179,11 +187,28 @@
       btnMute.innerHTML = video.muted ? ICONS.mute : ICONS.vol;
     });
 
-    function isFS() { return document.fullscreenElement === root; }
-    btnFS.addEventListener('click', function () {
-      if (isFS()) document.exitFullscreen();
-      else if (root.requestFullscreen) root.requestFullscreen();
-    });
+    function isFS() { return document.fullscreenElement === root || root.classList.contains('pseudo-fs'); }
+    function toggleFS() {
+      if (document.fullscreenElement === root) { document.exitFullscreen(); return; }
+      if (root.classList.contains('pseudo-fs')) {
+        root.classList.remove('pseudo-fs');
+        btnFS.innerHTML = ICONS.fs;
+        return;
+      }
+      if (root.requestFullscreen) {
+        var p = root.requestFullscreen();
+        // Some browsers (headless/automated ones) refuse fullscreen: fall
+        // back to a CSS pseudo-fullscreen so the button still works.
+        if (p && p.catch) p.catch(function () {
+          root.classList.add('pseudo-fs');
+          btnFS.innerHTML = ICONS.fsExit;
+        });
+      } else {
+        root.classList.add('pseudo-fs');
+        btnFS.innerHTML = ICONS.fsExit;
+      }
+    }
+    btnFS.addEventListener('click', toggleFS);
     document.addEventListener('fullscreenchange', function () {
       btnFS.innerHTML = isFS() ? ICONS.fsExit : ICONS.fs;
     });
@@ -195,14 +220,29 @@
       if (e.code === 'Space' || e.key === 'k') { e.preventDefault(); e.stopPropagation(); togglePlay(); }
       else if (e.key === 'ArrowRight') { e.stopPropagation(); video.currentTime += 5; }
       else if (e.key === 'ArrowLeft') { e.stopPropagation(); video.currentTime -= 5; }
-      else if (e.key === 'f' || e.key === 'F') { e.stopPropagation(); btnFS.click(); }
+      else if (e.key === 'f' || e.key === 'F') { e.stopPropagation(); toggleFS(); }
       else if (e.key === 'm' || e.key === 'M') { e.stopPropagation(); btnMute.click(); }
+      else if (e.key === 'Escape' && root.classList.contains('pseudo-fs')) {
+        root.classList.remove('pseudo-fs');
+        btnFS.innerHTML = ICONS.fs;
+      }
     });
     // After clicking any control, keep keyboard focus on the player root so
     // Space/arrows always mean "control the video" (and never leak to the deck).
     root.addEventListener('click', function (e) {
       if (e.target.closest('button')) root.focus();
     });
+    // Clicking outside the player returns keyboard focus to the deck: in
+    // Chrome a click on plain slide area does not move focus by itself, so
+    // without this the arrows would keep seeking the video forever.
+    if (!document.__vpBlurBound) {
+      document.__vpBlurBound = true;
+      document.addEventListener('click', function (e) {
+        if (e.target.closest('.vplayer')) return;
+        var a = document.activeElement;
+        if (a && a.closest && a.closest('.vplayer')) a.blur();
+      });
+    }
   }
 
   document.querySelectorAll('.vplayer').forEach(initPlayer);

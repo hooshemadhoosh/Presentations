@@ -37,6 +37,10 @@ html, body { background: var(--bg); }
   background: transparent;
   z-index: 1;
 }
+/* reveal.js paints its own .reveal-viewport white by default — that was
+   covering the dark body background entirely. Transparent lets the body
+   background (and the network canvas behind the slides) show through. */
+.reveal-viewport { background-color: transparent; color: var(--ink); }
 .reveal .slides { text-align: right; }
 .reveal .slides section { background: transparent; }
 

@@ -213,8 +213,8 @@
 
 /* compact variant for embedding inside a slide (stage + transcript must fit
    in the 720px slide height together with the heading) */
-.vplayer.compact { max-width: 800px; }
-.vplayer.compact .vp-transcript { max-height: 96px; }
+.vplayer.compact { max-width: 760px; }
+.vplayer.compact .vp-transcript { max-height: 90px; }
 .vplayer.compact .vp-transcript button { font-size: 13.5px; line-height: 1.8; }
 
 /* narrow screens: hide the volume slider (mute button stays) */
@@ -237,3 +237,20 @@
 .vplayer:fullscreen .vp-stage { flex: 1; aspect-ratio: auto; min-height: 0; }
 .vplayer:fullscreen .vp-transcript { max-height: 26vh; }
 .vplayer:fullscreen .vp-sub { font-size: clamp(18px, 3.2vw, 34px); }
+
+/* pseudo-fullscreen: same layout as real fullscreen, for browsers that
+   refuse the Fullscreen API (headless/automated ones) */
+.vplayer.pseudo-fs {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  max-width: none;
+  border-radius: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+.vplayer.pseudo-fs .vp-stage { flex: 1; aspect-ratio: auto; min-height: 0; }
+.vplayer.pseudo-fs .vp-transcript { max-height: 26vh; }
+.vplayer.pseudo-fs .vp-sub { font-size: clamp(18px, 3.2vw, 34px); }
