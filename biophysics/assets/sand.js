@@ -153,6 +153,21 @@
     return parts;
   }
 
+  // A very light sand sound for each slide change: a soft, natural
+  // trickle (bandpassed noise, ~2.2 s, already quiet). It plays only
+  // on a user-initiated navigation, so autoplay policy is satisfied;
+  // a missing or not-yet-loaded file fails silently (catch).
+  function playSandSound() {
+    var a = document.getElementById('sand-sound');
+    if (!a) return;
+    try {
+      a.volume = 0.7;
+      a.currentTime = 0;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { /* audio not ready; skip */ });
+    } catch (e) { /* no audio; the transition still runs */ }
+  }
+
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function drawParts(parts, alpha) {
@@ -361,6 +376,7 @@
     if (dir < 0 && Reveal.isFirstSlide()) return;
     transitioning = true;
     dbg('go ' + (dir > 0 ? 'next' : 'prev'));
+    playSandSound(); // a user click/key started this, so audio may play
     var from = Reveal.getCurrentSlide();
     try {
       var snap = await snapshotSlide(from);

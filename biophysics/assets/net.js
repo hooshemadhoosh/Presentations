@@ -11,7 +11,8 @@
   var W = 0, H = 0, nodes = [], pulses = [];
   var LINK = 130;            // px — edge threshold (scaled by viewport)
   var MAX_LINK_ALPHA = 0.13;
-  var NODE_ALPHA = 0.30;
+  var NODE_ALPHA = 0.38; // a touch more vivid than 0.30 — the violet
+  // vertices read a little stronger now, but still a faint watermark.
   var PULSE_MAX = 14;
   var mouse = { x: -9999, y: -9999 };
   var running = true, last = 0, spawnIn = 1200;
@@ -100,13 +101,25 @@
       var px = a.x + (b.x - a.x) * pu.p;
       var py = a.y + (b.y - a.y) * pu.p;
       var pa = Math.sin(pu.p * Math.PI) * 0.55;
-      // White core -> gold halo -> transparent: one glowing orb.
-      var g = ctx.createRadialGradient(px, py, 0, px, py, 7);
+      // A METEOR, not an orb: a white tip with a gold tail streaming
+      // behind it, like the current travelling along the card's frame.
+      // The tail runs backwards along the edge the pulse came from.
+      var ex = b.x - a.x, ey = b.y - a.y;
+      var el = Math.sqrt(ex * ex + ey * ey) || 1;
+      var ux = ex / el, uy = ey / el;
+      var TL = 30; // tail length in px
+      var tx = px - ux * TL, ty = py - uy * TL;
+      var g = ctx.createLinearGradient(px, py, tx, ty);
       g.addColorStop(0, 'rgba(255,255,255,' + pa.toFixed(3) + ')');
-      g.addColorStop(0.45, 'rgba(251,191,36,' + (pa * 0.8).toFixed(3) + ')');
+      g.addColorStop(0.35, 'rgba(251,191,36,' + (pa * 0.85).toFixed(3) + ')');
       g.addColorStop(1, 'rgba(251,191,36,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
+      // The white tip itself, a small bright dot.
+      ctx.fillStyle = 'rgba(255,255,255,' + pa.toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
     }
 
     for (i = 0; i < nodes.length; i++) {
