@@ -351,14 +351,13 @@ html.mobile-stack #slide-count { display: none; }
 .cover .names b { color: var(--ink); }
 .cover .names span { color: var(--muted); font-size: 0.85em; }
 
-/* Slide image: each picture in its OWN shape. No pre-cropping, no
-   forcing every image into one size — that ruined them. The original
-   file is shown whole (object-fit: contain) at its natural ratio,
-   centred, up to 300 px tall and the full card width. A wide picture
-   fills the width; a tall one stands tall; a square one is square.
-   The frame adapts to the picture (height: auto) instead of the
-   picture being cut to fit the frame. The paper pages are the same
-   idea: a title-block crop shown whole with contain. */
+/* Slide image: NO frame at all — no border, no rounded box, no shadow,
+   no background. Just the picture itself, shown whole in its own
+   natural shape (object-fit: contain), up to 300 px tall and the full
+   card width. A wide picture fills the width; a tall one stands tall;
+   a square one is square. The picture is never cropped and never
+   forced into one size. The paper pages are the same idea: a
+   title-block crop shown whole with contain. */
 .slide-img {
   position: relative;
   margin: 0.7em auto 0;
@@ -366,11 +365,6 @@ html.mobile-stack #slide-count { display: none; }
   max-width: 760px;
   height: auto;
   flex-shrink: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(94, 234, 212, 0.28);
-  box-shadow: 0 0 26px rgba(64, 224, 208, 0.10), 0 0 26px rgba(167, 139, 250, 0.08);
-  background: rgba(10, 46, 42, 0.6);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -389,19 +383,14 @@ html.mobile-stack #slide-count { display: none; }
 }
 
 /* Cover hero: Note 2's first image, above the title. Same treatment:
-   shown whole, in its own shape, up to 340 px tall. */
+   no frame, shown whole, in its own shape, up to 340 px tall. */
 .cover-hero {
   position: relative;
   width: 100%;
   max-width: 760px;
   height: auto;
   margin: 0 auto 0.9em;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid rgba(167, 139, 250, 0.35);
-  box-shadow: 0 0 34px rgba(167, 139, 250, 0.16), 0 0 34px rgba(64, 224, 208, 0.10);
   flex-shrink: 0;
-  background: rgba(10, 46, 42, 0.6);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -417,6 +406,33 @@ html.mobile-stack #slide-count { display: none; }
   max-height: 340px;
   object-fit: contain;
   object-position: center;
+}
+
+/* Side-by-side: for slides whose picture is PORTRAIT (taller than
+   wide), the picture stands vertically BESIDE the text instead of
+   below it. The card becomes a row: text on one side, picture on the
+   other, both whole. In RTL the text sits on the right, the picture
+   on the left. The picture is tall (up to ~78vh) and narrow. */
+section.side .card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 1.4em;
+}
+section.side .card .side-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+section.side .card .slide-img,
+section.side .card .cover-hero {
+  flex: 0 0 auto;
+  margin: 0;
+  max-width: 300px;
+}
+section.side .card .slide-img img.main,
+section.side .card .cover-hero img.main {
+  max-height: 78vh;
+  max-width: 300px;
 }
 
 /* table of contents */
