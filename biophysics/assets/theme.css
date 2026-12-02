@@ -353,16 +353,15 @@ html.mobile-stack #slide-count { display: none; }
 
 /* Slide image: NO frame at all — no border, no rounded box, no shadow,
    no background. Just the picture itself, shown whole in its own
-   natural shape (object-fit: contain), up to 300 px tall and the full
-   card width. A wide picture fills the width; a tall one stands tall;
-   a square one is square. The picture is never cropped and never
+   natural shape (object-fit: contain), BIG: up to 420 px tall and the
+   full card width. A wide picture fills the width; a tall one stands
+   tall; a square one is square. The picture is never cropped and never
    forced into one size. The paper pages are the same idea: a
    title-block crop shown whole with contain. */
 .slide-img {
   position: relative;
   margin: 0.7em auto 0;
   width: 100%;
-  max-width: 760px;
   height: auto;
   flex-shrink: 0;
   display: flex;
@@ -377,17 +376,16 @@ html.mobile-stack #slide-count { display: none; }
   width: auto;
   max-width: 100%;
   height: auto;
-  max-height: 300px;
+  max-height: 420px;
   object-fit: contain;
   object-position: center;
 }
 
-/* Cover hero: Note 2's first image, above the title. Same treatment:
-   no frame, shown whole, in its own shape, up to 340 px tall. */
+/* Cover hero: Note 2's first image. Same treatment: no frame, shown
+   whole, in its own shape, up to 340 px tall. */
 .cover-hero {
   position: relative;
   width: 100%;
-  max-width: 760px;
   height: auto;
   margin: 0 auto 0.9em;
   flex-shrink: 0;
@@ -433,6 +431,19 @@ section.side .card .slide-img img.main,
 section.side .card .cover-hero img.main {
   max-height: 78vh;
   max-width: 300px;
+}
+
+/* Side-by-side, WIDE: for LANDSCAPE pictures on shorter-text slides,
+   the picture also stands beside the text — but it takes the bigger
+   share (about 58% of the card) so it stays big and high-quality,
+   while the text takes the rest. The picture may grow to ~70vh tall. */
+section.side-wide .card .slide-img {
+  flex: 0 0 58%;
+  max-width: 58%;
+}
+section.side-wide .card .slide-img img.main {
+  max-width: 100%;
+  max-height: 70vh;
 }
 
 /* table of contents */
