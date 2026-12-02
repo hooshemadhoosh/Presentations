@@ -353,13 +353,13 @@ html.mobile-stack #slide-count { display: none; }
 
 /* Slide image: a wide banner at the foot of the card (every slide that
    has no video gets one). The frame stays a FIXED size (140 px tall).
-   The picture FILLS the frame (object-fit: cover) so there is no
-   shrunken strip and no blurred filler: generated images are
-   atmospheric, so the crop loses nothing. The blurred-backdrop
-   experiment (v17/v18) is dropped — it left a grey filler and a hard
-   seam. The paper pages are the exception: they are shown as a
-   title-block crop (paper-*-title.jpg) with object-fit: contain, so
-   the whole title reads. */
+   The picture is shown WHOLE — never cropped. That is the point: the
+   images are pre-cropped to a wide 3:1 strip (img-*-wide.webp), so
+   object-fit: contain shows the entire strip, large and readable, with
+   the card's dark background on the sides. No blurred backdrop (it
+   left a grey filler and a hard seam) and no cover-crop (it sliced
+   the images back to a thin sliver). The paper pages are the same
+   idea: a title-block crop shown whole with contain. */
 .slide-img {
   position: relative;
   margin: 0.7em auto 0;
@@ -381,14 +381,12 @@ html.mobile-stack #slide-count { display: none; }
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
 }
-/* A paper's title block: show the whole crop, readable, centred. */
-.slide-img.paper img.main { object-fit: contain; }
 
 /* Cover hero: Note 2's first image, a wide banner above the title.
-   Same treatment: fill the frame, no blurred backdrop. */
+   Same treatment: the wide strip shown whole, never cropped. */
 .cover-hero {
   position: relative;
   width: 100%;
@@ -410,7 +408,7 @@ html.mobile-stack #slide-count { display: none; }
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
 }
 
