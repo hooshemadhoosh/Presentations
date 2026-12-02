@@ -408,40 +408,44 @@ html.mobile-stack #slide-count { display: none; }
 
 /* Side-by-side: for slides whose picture is PORTRAIT (taller than
    wide), the picture stands vertically BESIDE the text instead of
-   below it. The card becomes a row: text on one side, picture on the
-   other, both whole. In RTL the text sits on the right, the picture
-   on the left. The picture is tall (up to ~78vh) and narrow. */
-section.side .card {
+   below it. The card becomes a row: text on the RIGHT, picture BIG
+   on the LEFT (RTL: first flex item goes right). Both whole.
+   NOTE: these selectors carry the .reveal .slides prefix on purpose —
+   the base .reveal .slides section .card rule (flex-direction: column)
+   is more specific than a bare section.side rule, so without the
+   prefix the row layout never applies and the picture stays small
+   on top of the text. */
+.reveal .slides section.side .card {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 1.4em;
+  gap: 1.6em;
 }
-section.side .card .side-text {
+.reveal .slides section.side .card .side-text {
   flex: 1 1 0;
   min-width: 0;
 }
-section.side .card .slide-img,
-section.side .card .cover-hero {
+.reveal .slides section.side .card .slide-img,
+.reveal .slides section.side .card .cover-hero {
   flex: 0 0 auto;
   margin: 0;
-  max-width: 300px;
+  max-width: 420px;
 }
-section.side .card .slide-img img.main,
-section.side .card .cover-hero img.main {
-  max-height: 78vh;
-  max-width: 300px;
+.reveal .slides section.side .card .slide-img img.main,
+.reveal .slides section.side .card .cover-hero img.main {
+  max-height: 82vh;
+  max-width: 420px;
 }
 
 /* Side-by-side, WIDE: for LANDSCAPE pictures on shorter-text slides,
    the picture also stands beside the text — but it takes the bigger
    share (about 58% of the card) so it stays big and high-quality,
    while the text takes the rest. The picture may grow to ~70vh tall. */
-section.side-wide .card .slide-img {
+.reveal .slides section.side-wide .card .slide-img {
   flex: 0 0 58%;
   max-width: 58%;
 }
-section.side-wide .card .slide-img img.main {
+.reveal .slides section.side-wide .card .slide-img img.main {
   max-width: 100%;
   max-height: 70vh;
 }
