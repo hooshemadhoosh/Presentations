@@ -16,6 +16,18 @@
   var PULSE_MAX = 14;
   var mouse = { x: -9999, y: -9999 };
   var running = true, last = 0, spawnIn = 1200;
+  // Pause/resume hook for the video player: while a video is playing
+  // (and in fullscreen, where this canvas is invisible behind the
+  // fullscreen top layer) the animation is suspended so it stops
+  // competing with video decode/render for CPU and the compositor.
+  // Pausing skips all drawing — the rAF loop stays alive but cheap
+  // (step() returns immediately when !running) — and resuming resets
+  // `last` so the frame delta does not jump. Defined early so it
+  // exists even when prefers-reduced-motion keeps the loop stopped.
+  window.__bgNet = {
+    pause: function () { running = false; },
+    resume: function () { running = true; last = performance.now(); }
+  };
 
   function resize() {
     W = window.innerWidth; H = window.innerHeight;

@@ -47,6 +47,13 @@
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
+  /* Own compositor layer for the video: without it the browser may
+     re-rasterize the video together with the surrounding slide content
+     on every frame (and with the background canvas repainting behind
+     it). A dedicated layer lets the compositor hand the decoded video
+     frames straight to the screen, which is what keeps fullscreen
+     smooth. Cheap (one layer) and layout-neutral. */
+  will-change: transform;
   /* Floor so the skin can never collapse to ~0 height: the Dinani
      player (no <track>) rendered ~0px tall live even though
      aspect-ratio says 600x337.5 — the <video> has no intrinsic

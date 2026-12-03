@@ -221,6 +221,7 @@
     function enterPseudoFS() {
       root.classList.add('pseudo-fs');
       syncFsButton();
+      syncBgNet();
     }
     function toggleFS() {
       if (document.fullscreenElement === root) { fsToken++; document.exitFullscreen(); return; }
@@ -228,6 +229,7 @@
         fsToken++;
         root.classList.remove('pseudo-fs');
         syncFsButton();
+        syncBgNet();
         return;
       }
       var token = ++fsToken;
@@ -250,6 +252,7 @@
       // A real fullscreen exit invalidates any pending silent-failure check.
       if (document.fullscreenElement !== root) fsToken++;
       syncFsButton();
+      syncBgNet();
     });
     // The skin's fullscreen button decides its state from the container,
     // but .vplayer is the fullscreen element, so the skin's toggle never
@@ -278,6 +281,7 @@
         fsToken++;
         root.classList.remove('pseudo-fs');
         syncFsButton();
+        syncBgNet();
       }
       // Not fullscreen: let the click through (the skin enters fullscreen).
     }, true);
@@ -510,11 +514,14 @@
       } else if (k === 'Escape' && root.classList.contains('pseudo-fs')) {
         fsToken++;
         root.classList.remove('pseudo-fs');
+        syncBgNet();
       }
     });
 
     // ---------------- play state / focus ----------------
-    video.addEventListener('play', function () { root.classList.add('has-played'); }); // the poster never returns
+    video.addEventListener('play', function () { root.classList.add('has-played'); syncBgNet(); }); // the poster never returns
+    video.addEventListener('pause', syncBgNet);
+    video.addEventListener('ended', syncBgNet);
     // After clicking any control, keep keyboard focus on the player root so
     // Space/arrows always mean "control the video" (and never leak to the deck).
     root.addEventListener('click', function (e) {
@@ -553,6 +560,28 @@
     video.addEventListener('error', function () {
       video.controls = true;
     });
+  }
+
+  // Pause the background graph (net.js) while a video is playing or a
+  // player is fullscreen, and resume it otherwise. The canvas is a
+  // full-viewport rAF repaint (O(n^2) node links) that never pauses on
+  // its own; during video playback — and in fullscreen, where it is
+  // invisible behind the fullscreen top layer — it only steals CPU and
+  // compositor time from the video, which is what makes fullscreen lag
+  // and feel slow to load on a laptop that is otherwise fast enough.
+  // Pausing keeps quality identical (same 720p file); it just stops
+  // the competing work. Scans all players, so it is safe to call from
+  // any player's play/pause/ended/fullscreen hooks.
+  function syncBgNet() {
+    if (!window.__bgNet) return;
+    var anyPlaying = false, anyFS = false;
+    document.querySelectorAll('.vplayer').forEach(function (root) {
+      var v = root.querySelector('video');
+      if (v && !v.paused && !v.ended) anyPlaying = true;
+      if (root.classList.contains('pseudo-fs') || document.fullscreenElement === root) anyFS = true;
+    });
+    if (anyPlaying || anyFS) window.__bgNet.pause();
+    else window.__bgNet.resume();
   }
 
   document.querySelectorAll('.vplayer').forEach(initPlayer);
