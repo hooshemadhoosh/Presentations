@@ -40,11 +40,20 @@
 * { box-sizing: border-box; }
 
 /* A faint nebula: violet mystery above, a warm gold glow below — the
-   page's depth, kept very subtle so the text stays perfectly readable. */
+   page's depth, kept very subtle so the text stays perfectly readable.
+   The glows follow the active palette (violet-deep / gold-deep); the
+   first background is the fallback for browsers without color-mix.
+   The page inherits the theme ink, so fixed chrome outside .reveal
+   (e.g. the bio modal) follows the active palette too. */
 html, body {
+  color: var(--ink);
   background:
     radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124, 58, 237, 0.14), transparent 60%),
     radial-gradient(ellipse 70% 45% at 50% 115%, rgba(245, 158, 11, 0.09), transparent 60%),
+    var(--bg);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--violet-deep) 14%, transparent), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 50% 115%, color-mix(in srgb, var(--gold-deep) 9%, transparent), transparent 60%),
     var(--bg);
 }
 
@@ -93,20 +102,20 @@ html, body {
 .bio-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 2px; }
 .bio-chip {
   display: inline-flex; align-items: center; gap: 8px;
-  background: rgba(26, 26, 62, 0.55);
-  border: 1px solid rgba(20, 184, 166, 0.45);
+  background: color-mix(in srgb, var(--bg2) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--turquoise) 45%, transparent);
   color: var(--text); font-family: 'Arad', Tahoma, sans-serif;
   font-size: 0.82em; padding: 7px 14px 7px 10px; border-radius: 999px;
   cursor: pointer; transition: border-color .2s, background .2s, transform .2s;
 }
 .bio-chip:hover, .bio-chip:focus-visible {
-  border-color: var(--turquoise); background: rgba(26, 26, 62, 0.85); transform: translateY(-1px);
+  border-color: var(--turquoise); background: color-mix(in srgb, var(--bg2) 85%, transparent); transform: translateY(-1px);
   outline: none;
 }
 .bio-chip-mono {
   display: inline-flex; align-items: center; justify-content: center;
   width: 1.9em; height: 1.9em; border-radius: 50%;
-  background: linear-gradient(135deg, #0d9488, #7c3aed);
+  background: linear-gradient(135deg, var(--teal-bright), var(--violet-deep));
   color: #04211d; font-weight: 800; font-size: 0.95em;
 }
 .bio-modal {
@@ -117,27 +126,27 @@ html, body {
 .bio-backdrop { position: absolute; inset: 0; background: rgba(8, 8, 24, 0.72); backdrop-filter: blur(3px); }
 .bio-card {
   position: relative; width: min(620px, 94vw); max-height: 88vh; overflow: auto;
-  background: linear-gradient(160deg, #1a1a3e, #0e0e26 70%);
-  border: 1px solid rgba(167, 139, 250, 0.55); border-radius: 18px;
-  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.25), 0 0 42px rgba(124, 58, 237, 0.18), 0 24px 70px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(160deg, var(--bg2), var(--bg) 70%);
+  border: 1px solid color-mix(in srgb, var(--violet) 55%, transparent); border-radius: 18px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--violet) 25%, transparent), 0 0 42px color-mix(in srgb, var(--violet-deep) 18%, transparent), 0 24px 70px rgba(0, 0, 0, 0.55);
   padding: 26px 28px 24px; color: var(--text);
   animation: bio-in .28s ease;
 }
 @keyframes bio-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 .bio-close {
   position: absolute; top: 12px; left: 12px; width: 36px; height: 36px;
-  border-radius: 50%; border: 1px solid rgba(20, 184, 166, 0.55);
-  background: rgba(26, 26, 62, 0.7); color: var(--turquoise); font-size: 22px;
+  border-radius: 50%; border: 1px solid color-mix(in srgb, var(--turquoise) 55%, transparent);
+  background: color-mix(in srgb, var(--bg2) 70%, transparent); color: var(--turquoise); font-size: 22px;
   line-height: 1; cursor: pointer;
 }
-.bio-close:hover { background: rgba(26, 26, 62, 1); }
+.bio-close:hover { background: var(--bg2); }
 .bio-head { display: flex; gap: 18px; align-items: center; margin-bottom: 14px; }
 .bio-photo { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; flex: none;
-  border: 2px solid #a78bfa; box-shadow: 0 0 18px rgba(167, 139, 250, 0.4); background: #1a1a3e; }
+  border: 2px solid var(--violet); box-shadow: 0 0 18px color-mix(in srgb, var(--violet) 40%, transparent); background: var(--bg2); }
 .bio-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bio-mono {
   width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #0d9488, #7c3aed); color: #04211d;
+  background: linear-gradient(135deg, var(--teal-bright), var(--violet-deep)); color: #04211d;
   font-size: 44px; font-weight: 800;
 }
 .bio-titles h3 { font-size: 1.5em; margin: 0 0 2px; }
@@ -148,8 +157,8 @@ html, body {
 .bio-figure-name { font-weight: 700; color: var(--violet); }
 .bio-figure-dates { color: var(--muted); font-weight: 400; font-size: 0.85em; }
 .bio-figure p { margin: 2px 0 0; line-height: 1.9; }
-.bio-note { color: var(--muted); font-size: 0.88em; line-height: 1.9; border-top: 1px dashed rgba(167, 139, 250, 0.3); padding-top: 10px; }
-.bio-source { border-top: 1px solid rgba(167, 139, 250, 0.25); padding-top: 12px; font-size: 0.9em; line-height: 1.9; }
+.bio-note { color: var(--muted); font-size: 0.88em; line-height: 1.9; border-top: 1px dashed color-mix(in srgb, var(--violet) 30%, transparent); padding-top: 10px; }
+.bio-source { border-top: 1px solid color-mix(in srgb, var(--violet) 25%, transparent); padding-top: 12px; font-size: 0.9em; line-height: 1.9; }
 .bio-source-label { display: block; color: var(--violet); font-size: 0.8em; margin-bottom: 2px; }
 @media (max-width: 700px) {
   .bio-card { padding: 20px 18px; }
@@ -210,16 +219,16 @@ html.mobile-stack #slide-count { display: none; }
      (experience) — with one glowing node of each colour at a corner,
      and a live current travelling along the top and bottom edges. */
   background:
-    radial-gradient(circle, #0d9488 0 2.5px, rgba(13, 148, 136, 0.35) 2.5px 5px, transparent 6px),
-    radial-gradient(circle, #fbbf24 0 2.5px, rgba(251, 191, 36, 0.35) 2.5px 5px, transparent 6px),
-    radial-gradient(circle, #a78bfa 0 2.5px, rgba(167, 139, 250, 0.35) 2.5px 5px, transparent 6px),
-    radial-gradient(circle, #fb7185 0 2.5px, rgba(251, 113, 133, 0.35) 2.5px 5px, transparent 6px),
-    linear-gradient(180deg, rgba(26, 26, 62, 0.96), rgba(18, 18, 46, 0.96)) padding-box,
-    linear-gradient(120deg, rgba(13, 148, 136, 0.7), rgba(251, 191, 36, 0.55) 33%, rgba(167, 139, 250, 0.55) 66%, rgba(251, 113, 133, 0.65)) border-box;
+    radial-gradient(circle, var(--teal-bright) 0 2.5px, color-mix(in srgb, var(--teal-bright) 35%, transparent) 2.5px 5px, transparent 6px),
+    radial-gradient(circle, var(--gold) 0 2.5px, color-mix(in srgb, var(--gold) 35%, transparent) 2.5px 5px, transparent 6px),
+    radial-gradient(circle, var(--violet) 0 2.5px, color-mix(in srgb, var(--violet) 35%, transparent) 2.5px 5px, transparent 6px),
+    radial-gradient(circle, var(--coral) 0 2.5px, color-mix(in srgb, var(--coral) 35%, transparent) 2.5px 5px, transparent 6px),
+    linear-gradient(180deg, var(--bg2), var(--bg)) padding-box,
+    linear-gradient(120deg, color-mix(in srgb, var(--teal-bright) 70%, transparent), color-mix(in srgb, var(--gold) 55%, transparent) 33%, color-mix(in srgb, var(--violet) 55%, transparent) 66%, color-mix(in srgb, var(--coral) 65%, transparent)) border-box;
   background-position: 6px 6px, calc(100% - 6px) 6px, 6px calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), 0 0, 0 0;
   background-size: 12px 12px, 12px 12px, 12px 12px, 12px 12px, auto, auto;
   background-repeat: no-repeat;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 42px rgba(124, 58, 237, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 42px color-mix(in srgb, var(--violet-deep) 14%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   padding: 2% 4%;
   text-align: center;
   box-sizing: border-box;
@@ -240,15 +249,15 @@ html.mobile-stack #slide-count { display: none; }
   top: 1px;
   left: -90px;
   /* Top current: gold — the insight travelling along the frame. */
-  background: linear-gradient(90deg, transparent, #fbbf24 70%, #fde68a);
-  box-shadow: 0 0 14px 2px rgba(251, 191, 36, 0.65);
+  background: linear-gradient(90deg, transparent, var(--gold) 70%, var(--gold-soft));
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--gold) 65%, transparent);
 }
 .reveal .slides section .card::after {
   bottom: 1px;
   right: -90px;
   /* Bottom current: teal — the structure travelling back. */
-  background: linear-gradient(270deg, transparent, #0d9488 70%, #5eead4);
-  box-shadow: 0 0 14px 2px rgba(13, 148, 136, 0.65);
+  background: linear-gradient(270deg, transparent, var(--teal-bright) 70%, var(--turquoise-soft));
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--teal-bright) 65%, transparent);
 }
 .reveal .slides section.present .card::before { animation: card-current-top 7s linear infinite; }
 .reveal .slides section.present .card::after { animation: card-current-bot 7s linear infinite; }
@@ -352,7 +361,7 @@ html.mobile-stack #slide-count { display: none; }
   /* The title is the focal mystery: a gradient from gold (the insight,
      where reading ends) through coral (the experience) to violet (the
      unknown, where reading starts). */
-  background: linear-gradient(90deg, #fbbf24 0%, #fb7185 55%, #a78bfa 100%);
+  background: linear-gradient(90deg, var(--gold) 0%, var(--coral) 55%, var(--violet) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -489,7 +498,7 @@ html.mobile-stack #slide-count { display: none; }
   line-height: 1.7em;
   text-align: center;
   border-radius: 50%;
-  background: rgba(13, 148, 136, 0.16);
+  background: color-mix(in srgb, var(--teal-bright) 16%, transparent);
   color: var(--teal-soft);
   font-size: 0.9em;
   margin-inline-end: 0.6em;
@@ -516,10 +525,10 @@ html.mobile-stack #slide-count { display: none; }
 .verdicts .v b { display: block; color: var(--teal-soft); margin-bottom: 0.2em; }
 
 /* reveal.js chrome */
-.reveal .progress { background: rgba(255, 255, 255, 0.12); height: 4px; }
+.reveal .progress { background: color-mix(in srgb, var(--ink) 12%, transparent); height: 4px; }
 .reveal .progress span { background: linear-gradient(90deg, var(--teal-bright), var(--gold), var(--violet), var(--coral)); }
 .reveal .slide-number {
-  background: rgba(18, 18, 46, 0.85);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
   color: var(--gold);
   font-family: 'Arad', Tahoma, sans-serif;
 }
@@ -547,13 +556,13 @@ html.mobile-stack #slide-count { display: none; }
   height: 52px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(251, 191, 36, 0.55);
-  background: rgba(18, 18, 46, 0.88);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
   color: var(--gold);
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
-.deck-nav button:hover { background: rgba(251, 191, 36, 0.22); color: #f5f0e6; box-shadow: 0 0 18px rgba(251, 191, 36, 0.4); }
+.deck-nav button:hover { background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--ink); box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 40%, transparent); }
 .deck-nav button svg { width: 24px; height: 24px; flex: none; }
 #nav-prev { right: 18px; }
 #nav-next { left: 18px; }
@@ -664,4 +673,114 @@ html.mobile-stack .reveal .slides section .card li { font-size: 1em; }
   .reveal .slides section .card h2 { font-size: 1.4em; }
   .reveal .slides section .card p,
   .reveal .slides section .card li { font-size: 1em; }
+}
+
+/* Palette switcher (palette.js) — one small icon button in a top
+   toolbar, opening a panel that lists the ten teal-based palettes by
+   Persian name. The toolbar sits at the top corner opposite the slide
+   number (top-right in RTL), so it never covers it, and stays out of
+   the way while reading. The panel and button follow the active
+   palette (they are built from the same variables), and the toolbar is
+   fixed, so the switcher works in the stacked/mobile view too. */
+.deck-toolbar {
+  position: fixed;
+  top: 14px;
+  inset-inline-end: 14px; /* left in RTL */
+  z-index: 60;
+  display: flex;
+  gap: 8px;
+}
+.deck-toolbar button {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--gold);
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.deck-toolbar button:hover,
+.deck-toolbar button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+  color: var(--ink);
+}
+.deck-toolbar button svg { width: 22px; height: 22px; flex: none; }
+.palette-panel {
+  position: fixed;
+  top: 66px;
+  inset-inline-end: 14px; /* left in RTL, under the button */
+  z-index: 60;
+  width: min(320px, calc(100vw - 28px));
+  max-height: min(72vh, 560px);
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--bg2) 97%, transparent);
+  border: 1px solid var(--card-line);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  padding: 8px;
+  direction: rtl;
+  text-align: right;
+  font-family: 'Arad', Tahoma, sans-serif;
+}
+.palette-panel[hidden] { display: none; }
+.palette-panel-title {
+  padding: 6px 10px 8px;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: var(--muted);
+}
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-family: 'Arad', Tahoma, sans-serif;
+  text-align: right;
+  cursor: pointer;
+}
+.palette-row:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.palette-row[aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--gold) 60%, transparent);
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+}
+.palette-swatch {
+  flex: none;
+  width: 34px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--card-line);
+}
+.palette-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.palette-name { font-size: 0.95em; font-weight: 700; line-height: 1.6; }
+.palette-tag { font-size: 0.78em; color: var(--muted); line-height: 1.6; }
+.palette-check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+  opacity: 0;
+}
+.palette-check svg { width: 20px; height: 20px; }
+.palette-row[aria-checked="true"] .palette-check { opacity: 1; }
+@media (max-width: 700px) {
+  .deck-toolbar { top: 10px; inset-inline-end: 10px; }
+  .deck-toolbar button { width: 40px; height: 40px; }
+  .palette-panel { top: 58px; inset-inline-end: 10px; }
 }
