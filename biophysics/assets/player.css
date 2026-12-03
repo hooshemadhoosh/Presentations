@@ -447,13 +447,17 @@
      hidden/shown. (Fullscreen shows it via its own rule; same value.) */
   .vplayer:not(.no-cues) .vp-tr-toggle { display: inline-flex; }
   /* Panel hidden: the right column collapses to nothing and the video
-     expands to the full player width — the row stays a definite
-     337.5px, so the video still cannot collapse. The panel fades via
-     opacity (composited, cheap; no grid transition, which hung phones
-     in fullscreen — see the fullscreen comment). Scoped to normal
-     view; fullscreen keeps its own tr-hidden rules. */
+     expands to the full player width. The row must grow with it:
+     at 922px wide the 16:9 video is 518px tall, so the row becomes
+     518px — otherwise the fixed 337.5px row caps the video at 600px
+     wide (aspect-ratio) and it merely re-centres instead of growing.
+     The panel fades via opacity (composited, cheap; no grid
+     transition, which hung phones in fullscreen — see the fullscreen
+     comment). Scoped to normal view; fullscreen keeps its own
+     tr-hidden rules. */
   .vplayer:not(.no-cues):not(:fullscreen):not(.pseudo-fs).tr-hidden {
     grid-template-columns: minmax(0, 1fr) 0;
+    grid-template-rows: 518px;
   }
   .vplayer:not(.no-cues):not(:fullscreen):not(.pseudo-fs).tr-hidden .vp-transcript { opacity: 0; }
 }
