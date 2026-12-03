@@ -376,24 +376,27 @@
 /* Normal view, desktop (≥701px): the transcript is a VERTICAL panel
    on the RIGHT of the video, exactly like fullscreen — NOT a strip
    below the video. CORRECTED spec (user, 2026-12-03 14:35): the
-   panel's HEIGHT equals the video's WIDTH (600px at base scale), NOT
-   the video's height. v38's below-video strip was a misreading of
-   «به اندازهٔ عرض ویدیو» and is replaced here.
-   Unlike v35, every size is DEFINITE so nothing can collapse: the
-   grid is 600px (video) + 320px (panel) columns and a 600px row.
+   panel is a vertical panel on the RIGHT, exactly like fullscreen.
+   v40 (user, 2026-12-03 14:45): REMOVE the empty space above and
+   below the video. The v39 600px row (panel height = video WIDTH)
+   left ~131px gaps above and below the 337.5px-tall video, because
+   a 16:9 video at 600px wide is only 337.5px tall — so the panel
+   is now the video's HEIGHT (337.5px), exactly like fullscreen,
+   where video and panel are the same height and there is no gap.
+   Every size stays DEFINITE so nothing can collapse: the grid is
+   600px (video) + 320px (panel) columns and a 337.5px row.
    v35 used grid-template-rows: minmax(0,1fr) against the auto-height
    container plus min-height:0 on video-player, which let the
    transcript's tall cue list define the row while the video cell
    collapsed to nothing on the user's laptop (video invisible,
-   transcript overflowing). Here the row is a fixed 600px, the video
+   transcript overflowing). Here the row is a fixed 337.5px, the video
    column is a fixed 600px, and video-player has NO min-height:0, so
-   the 16/9 skin is deterministically 600x337.5, vertically centred
-   in the 600px row. */
+   the 16/9 skin is deterministically 600x337.5 and fills the row. */
 @media (min-width: 701px) {
   .vplayer:not(.no-cues):not(:fullscreen):not(.pseudo-fs) {
     display: grid;
     grid-template-columns: 600px 320px;
-    grid-template-rows: 600px;
+    grid-template-rows: 337.5px;
     grid-template-areas: "player transcript";
     justify-content: center;
     direction: ltr;
@@ -414,7 +417,7 @@
     direction: rtl;
     width: 320px;
     max-width: 320px;
-    height: 600px;
+    height: 337.5px;
     max-height: none;
     overflow-x: hidden;
     overflow-y: auto;
@@ -445,7 +448,7 @@
   .vplayer:not(.no-cues) .vp-tr-toggle { display: inline-flex; }
   /* Panel hidden: the right column collapses to nothing and the video
      expands to the full player width — the row stays a definite
-     600px, so the video still cannot collapse. The panel fades via
+     337.5px, so the video still cannot collapse. The panel fades via
      opacity (composited, cheap; no grid transition, which hung phones
      in fullscreen — see the fullscreen comment). Scoped to normal
      view; fullscreen keeps its own tr-hidden rules. */
