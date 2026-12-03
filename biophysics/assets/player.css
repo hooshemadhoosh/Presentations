@@ -284,7 +284,7 @@
 /* compact variant for embedding inside a slide (stage + transcript must fit
    in the 720px slide height together with the heading and the card padding) */
 .vplayer.compact { max-width: 600px; }
-.vplayer.compact .vp-transcript { max-height: 64px; }
+.vplayer.compact .vp-transcript { max-height: 150px; }
 .vplayer.compact .vp-tr-list button { font-size: 13.5px; line-height: 1.8; }
 
 /* Fullscreen: the transcript leaves the bottom entirely and becomes a
@@ -373,50 +373,30 @@
   z-index: 9999;
 }
 
-/* Normal view, desktop (≥701px): the transcript is a vertical side
-   panel on the RIGHT, exactly like fullscreen — not a strip below the
-   video. The player becomes the same two-column grid (video | 320px
-   transcript) and widens to 960px so the video keeps ~600px beside
-   the panel. The header and the toggle are shown here too, so the
-   panel can be hidden/shown in normal view just like in fullscreen
-   (tr-hidden collapses the column and the video expands). On narrow
-   screens (≤700px) this block does not apply: the transcript stays a
-   strip below the video, so the video is never squeezed to nothing. */
+/* Normal view, desktop (≥701px): REVERTED from the v35 side panel.
+   The v35 two-column grid (video | 320px transcript) collapsed the
+   video cell to nothing on the user's laptop (1920x1080): the grid
+   row minmax(0,1fr) against the auto-height container plus
+   min-height:0 on video-player let the transcript's tall cue list
+   define the row while the video-skin's 16/9 aspect-ratio could not
+   rescue the video-player's height — the video was invisible and the
+   transcript overflowed its frame. So the transcript is a STRIP BELOW
+   the video again at every width, exactly as in v34: full width of
+   the player, max-height + overflow-y:auto so it scrolls internally
+   and can never overflow the slide. The toggle (list icon) and the
+   header stay visible on desktop so the strip can be hidden/shown;
+   the side panel lives ONLY in fullscreen now. */
 @media (min-width: 701px) {
-  .vplayer:not(.no-cues) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-areas: "player transcript";
-    direction: ltr;
-  }
-  /* Widen the compact player so the video keeps a proper size beside
-     the 320px panel (960 − 320 = ~638px of video, ~359px tall). */
-  .vplayer.compact:not(.no-cues) { max-width: 960px; }
-  .vplayer:not(.no-cues) video-player {
-    grid-area: player;
-    min-height: 0;
-    min-width: 0;
-    direction: rtl;
-    /* Block, not flex: the skin's 16/9 aspect-ratio sets the grid row
-       height in normal view (fullscreen's flex + height:100% only
-       applies when the grid is full-viewport). */
-  }
-  .vplayer:not(.no-cues) .vp-transcript {
-    grid-area: transcript;
-    direction: rtl;
-    max-height: none;
-    min-width: 0;
-    width: 320px;
-    max-width: 320px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    padding: 0 0 10px;
-    border-top: none;
-    border-left: 1px solid var(--card-line, rgba(167, 139, 250, 0.16));
-    transition: opacity 0.25s ease;
-  }
-  .vplayer:not(.no-cues) .vp-tr-head {
+  /* Toggle visible in normal view (desktop), so the strip can be
+     hidden/shown. (Fullscreen shows it via its own rule; same value.) */
+  .vplayer:not(.no-cues) .vp-tr-toggle { display: inline-flex; }
+  /* Strip padding: no top padding, so the sticky header below sits
+     flush at the top of the strip. */
+  .vplayer:not(:fullscreen):not(.pseudo-fs) .vp-transcript { padding: 0 10px 10px; }
+  /* Header visible + sticky at the top of the scrolling strip, so the
+     «متن و زمان‌بندی» title and close button stay in view. Scoped to
+     normal view so the fullscreen header rules are untouched. */
+  .vplayer:not(:fullscreen):not(.pseudo-fs) .vp-tr-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -429,12 +409,10 @@
     background: var(--bg2, #1a1a3e);
     border-bottom: 1px solid var(--card-line, rgba(167, 139, 250, 0.16));
   }
-  .vplayer:not(.no-cues) .vp-tr-toggle { display: inline-flex; }
-  /* Panel hidden: the right column collapses and the video expands. */
-  .vplayer:not(.no-cues).tr-hidden {
-    grid-template-columns: minmax(0, 1fr) 0;
-  }
-  .vplayer:not(.no-cues).tr-hidden .vp-transcript { opacity: 0; }
+  /* Strip hidden: the whole transcript block is removed from layout
+     (the video keeps its size). Scoped to normal view — fullscreen
+     keeps its own tr-hidden rules (opacity + column collapse). */
+  .vplayer:not(:fullscreen):not(.pseudo-fs).tr-hidden .vp-transcript { display: none; }
 }
 
 /* Narrow screens */
