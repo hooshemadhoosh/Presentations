@@ -133,6 +133,22 @@
       updateActiveCue();
     }
 
+    // Only scroll the active cue into view while the transcript is
+    // actually visible. Scrolling a hidden panel (desktop: tr-hidden
+    // collapses the column to 0 and fades it; mobile: the sheet is
+    // closed, or only peeking where the list is display:none) forces a
+    // synchronous layout against a panel that is mid-hide and can make
+    // the browser scroll ancestors unexpectedly — on phones this fought
+    // the toggle and broke the UI. The highlight still updates; only
+    // the scrolling is skipped. (isMobile/isFS are function
+    // declarations below; they are hoisted, and this only runs after
+    // init, so calling them here is safe.)
+    function transcriptVisible() {
+      if (!isFS()) return true; // normal mode: the transcript sits below the video and is always visible
+      if (root.classList.contains('tr-hidden')) return false;
+      if (isMobile()) return root.classList.contains('sheet-open');
+      return true;
+    }
     function updateActiveCue() {
       if (!cues.length) return;
       var t = video.currentTime;
@@ -143,7 +159,7 @@
       if (idx === currentCue) return;
       currentCue = idx;
       cueBtns.forEach(function (b, j) { b.classList.toggle('active', j === idx); });
-      if (idx >= 0 && cueBtns[idx]) cueBtns[idx].scrollIntoView({ block: 'nearest' });
+      if (idx >= 0 && cueBtns[idx] && transcriptVisible()) cueBtns[idx].scrollIntoView({ block: 'nearest' });
     }
 
     // Cues come from the native TextTrack (the same track that renders the
@@ -283,9 +299,22 @@
     function setTranscriptPanel(show) {
       root.classList.toggle('tr-hidden', !show);
       btnTr.classList.toggle('on', show);
+      // The two hiding mechanisms must never be active at once: if the
+      // panel was hidden via the mobile sheet and the user rotates to
+      // landscape, the desktop path would otherwise show a panel the
+      // sheet state still hides (and vice versa). Clear the sheet
+      // state when the desktop panel is used.
+      root.classList.remove('sheet-open', 'sheet-hidden');
     }
     // Mobile bottom sheet states: peek (default) / open / hidden.
-    function showSheet() { root.classList.add('sheet-open'); root.classList.remove('sheet-hidden'); }
+    function showSheet() {
+      root.classList.add('sheet-open'); root.classList.remove('sheet-hidden');
+      // Clear the desktop hiding class too (see setTranscriptPanel):
+      // a panel hidden in landscape must not stay invisible — the
+      // desktop .tr-hidden rule forces opacity: 0 at any width — after
+      // rotating to portrait and opening the sheet.
+      root.classList.remove('tr-hidden');
+    }
     function hideSheet() { root.classList.add('sheet-hidden'); root.classList.remove('sheet-open'); }
     function toggleSheet() {
       if (root.classList.contains('sheet-open')) hideSheet();
@@ -365,26 +394,36 @@
           }
           return HTMLElement.prototype.requestFullscreen.apply(container, arguments);
         };
-        // (2) Captions above the control bar: assigned by the <style>
-        // injected into this shadow root in (4) below, not by a document
-        // rule and not by JS. The skin translates the text-track
-        // container by --media-caption-track-y, but its own
-        // controls-visible lift never takes effect (the variable it sets
-        // resolves to ~0 in a real browser — the bottom cue line sat
-        // ~27px above the video bottom, i.e. behind the 57px bar).
-        // A document rule cannot assign it either: <media-container>
-        // lives inside this shadow root, and document stylesheets
-        // cannot cross the shadow boundary to match it (that is why
-        // the round-3 player.css rule never matched). (Do NOT re-add
-        // the MutationObserver and do NOT add a transform on the
-        // text-track container: either would double the lift.)
+        // (2) Bar-visible state → light-DOM class. The native <track>
+        // captions are rendered by the BROWSER, and the skin's
+        // --media-caption-track-y variable cannot move them (v31 proved
+        // it: the cue sat at the same position with the bar shown and
+        // hidden). The reason is structural: the vendored bundle
+        // contains no <video> element at all, so the <video> is slotted
+        // light-DOM content and the skin's adopted-stylesheet rules
+        // like `media-container video::-webkit-media-text-track-
+        // container` can never match it. Only a DOCUMENT rule can move
+        // the native captions, via the video's own UA pseudo-element
+        // (see player.css) — and a document rule cannot see the skin's
+        // data-controls-visible attribute (it lives on <media-container>
+        // inside this shadow root). So mirror that state onto .vplayer
+        // as .controls-visible and let player.css key the lift off the
+        // class. The skin sets data-controls-visible on media-container
+        // itself (videojs.js: Wr={controlsVisible:"data-controls-visible"}).
+        var syncControlsVisible = function () {
+          root.classList.toggle('controls-visible', container.hasAttribute('data-controls-visible'));
+        };
+        syncControlsVisible();
+        if (window.MutationObserver) {
+          new MutationObserver(syncControlsVisible).observe(container, { attributes: true, attributeFilter: ['data-controls-visible'] });
+        }
       }
       // (3) Exact speed menu: 0.5 0.75 1 1.25 1.5 2.
       var rateGroup = shadow.querySelector('media-playback-rate-radio-group');
       if (rateGroup) rateGroup.setAttribute('rates', SPEEDS);
-      // (4) Shadow-root fixes, injected as one <style> into the skin
+      // (4) Shadow-root fix, injected as one <style> into the skin
       // (a document stylesheet cannot reach inside the shadow root):
-      //  (a) Speed menu height: the menu's visible height is ~223px but
+      // Speed menu height: the menu's visible height is ~223px but
       //  its content is ~236px (header ~35px + 6 items x ~33.5px), so 2x
       //  is cut off by ~13px. The height is JS-set by the skin's
       //  popover via --media-menu-height /
@@ -396,29 +435,20 @@
       //  variables the popover reads (260px > 236px content, with room
       //  to spare) and the popup/content caps. The !important beats the
       //  popover's inline variable assignment.
-      //  (b) Captions above the control bar: assign
-      //  --media-caption-track-y:-88px whenever the skin itself marks
-      //  controls visible — media-container's update() sets
-      //  data-controls-visible on itself while the bar is shown
-      //  (videojs.js: Wr={controlsVisible:"data-controls-visible"}).
-      //  -88px clears the 57px bar in normal and fullscreen view with
-      //  a visible gap; when the bar hides, the attribute is gone and
-      //  the skin's default returns. The video rule is needed too:
-      //  the skin's own container-query rule sets the variable
-      //  directly on the video (default theme, width <42rem) at -56px,
-      //  and a directly-set value beats an inherited one — so without
-      //  it the lift would be -56px, not -88px, in normal view.
-      //  !important on both so the value wins the cascade
-      //  deterministically; it still uses the skin's own variable, so
-      //  the translate composes rather than being overridden.
+      // (The caption lift used to live here too — two
+      // --media-caption-track-y rules — but it is REMOVED: the skin's
+      // variable cannot move the browser's native <track> captions
+      // (v31 proved it), because the <video> is slotted and the skin's
+      // adopted rules never match it. The lift is now a document rule
+      // on the video's own UA pseudo-element, keyed off the
+      // .controls-visible class mirrored in (2) above. Do NOT re-add
+      // the variable rules here.)
       try {
         var skinFixStyle = document.createElement('style');
         skinFixStyle.textContent = '.media-menu-popup{--media-menu-height:260px !important;--media-menu-available-height:260px !important;max-height:340px !important;}' +
-          '.media-menu-content{max-height:340px !important;}' +
-          'media-container[data-controls-visible]{--media-caption-track-y:-88px !important;}' +
-          'media-container[data-controls-visible] video{--media-caption-track-y:-88px !important;}';
+          '.media-menu-content{max-height:340px !important;}';
         shadow.appendChild(skinFixStyle);
-      } catch (e) { /* leave the skin's menu cap and caption lift */ }
+      } catch (e) { /* leave the skin's menu cap */ }
       // (5) No subtitles: hide the skin's CC button too (the transcript
       // and the toggle are already hidden above).
       if (!hasCues) {

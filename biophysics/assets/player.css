@@ -99,25 +99,26 @@
 .vplayer.has-played .vp-poster-title { display: none; }
 
 /* Subtitles (native <track>): small and pinned to the bottom zone.
-   The skin translates the text-track container by
-   --media-caption-track-y, and lifts it by -88px while the control
-   bar is shown — but that lift is assigned by the <style> player.js
-   injects into the skin's shadow root, NOT by a rule here. A document
-   rule cannot do it: <media-container> lives inside the skin's shadow
-   root, and document stylesheets cannot cross the shadow boundary to
-   match it (the round-3 rule
-   .vplayer media-container[data-controls-visible] video never
-   matched, so the lift stayed at the skin's ~27px default and the
-   bottom cue line ran behind the 57px bar). The injected style keys
-   off the same state the skin itself adds — media-container's
-   update() sets data-controls-visible on itself while the bar is
-   shown — and -88px clears the 57px bar in normal and fullscreen
-   view with a visible gap; when the bar hides, the attribute is gone
-   and the skin's default returns. (Why the skin's own lift does not
-   do the job is not fully determinable statically: its variable
-   chain resolves to ~0 in a real browser even though
-   --media-caption-controls-y is defined at -64px for preset=video;
-   the injected rule bypasses that chain with a concrete value.)
+   The browser renders them, not the skin — and the skin's
+   --media-caption-track-y variable cannot move them (v31 proved it:
+   the cue sat at the same position with the bar shown and hidden).
+   The reason is structural: the vendored bundle contains no <video>
+   element at all, so the <video> is slotted light-DOM content and
+   the skin's adopted-stylesheet rules like
+   `media-container video::-webkit-media-text-track-container` can
+   never match it. Only a DOCUMENT rule can move the native captions,
+   via the video's own UA pseudo-element — the video IS in the light
+   DOM, so this rule reaches it. player.js mirrors the skin's
+   bar-visible state onto .vplayer as .controls-visible
+   (MutationObserver on media-container's data-controls-visible),
+   and the rules below key the lift off that class. -88px clears the
+   57px bar in normal and fullscreen view with a visible gap;
+   translate: 0 0 neutralises the skin's own translate on the same
+   pseudo-element so the lift is exactly -88px, never doubled. In
+   fullscreen the text also keeps a permanent -24px gap from the
+   bottom edge even when the bar is hidden, so it never sits flush
+   with the bottom. Rule order matters: the .controls-visible rule is
+   later and wins at equal specificity when both apply.
    No dark pill behind the words — only the strong outline. */
 .vplayer video::cue {
   font-family: 'Arad', Tahoma, sans-serif;
@@ -135,6 +136,21 @@
     0 -1px 2px rgba(0, 0, 0, 0.85);
 }
 .vplayer:fullscreen video::cue, .vplayer.pseudo-fs video::cue { font-size: clamp(13px, 1.6vw, 18px); }
+
+/* Native caption lift (see the comment above). Chromium-based browsers
+   (Samsung Internet, Chrome) expose the video's UA text-track
+   container to document rules; Firefox does not expose this
+   pseudo-element, so the lift does not apply there and captions stay
+   at the browser default. */
+.vplayer:fullscreen video::-webkit-media-text-track-container,
+.vplayer.pseudo-fs video::-webkit-media-text-track-container {
+  translate: 0 0;
+  transform: translateY(-24px);
+}
+.vplayer.controls-visible video::-webkit-media-text-track-container {
+  translate: 0 0;
+  transform: translateY(-88px);
+}
 
 /* transcript — the cue list the user loved */
 .vplayer .vp-transcript {
@@ -268,7 +284,12 @@
   grid-template-areas: "player transcript";
   direction: ltr;
   background: #12122e;
-  transition: grid-template-columns 0.3s ease;
+  /* No transition on grid-template-columns: animating it forces a full
+     relayout of the video skin (shadow DOM) + transcript on every
+     animation frame, which hangs the page on phones when the transcript
+     toggle is tapped (user-reported). The column change is instant
+     (one layout) and the panel itself fades via opacity (composited,
+     cheap). Do NOT re-add a grid transition here. */
 }
 .vplayer:fullscreen video-player, .vplayer.pseudo-fs video-player {
   grid-area: player;
