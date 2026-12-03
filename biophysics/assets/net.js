@@ -11,7 +11,7 @@
   var W = 0, H = 0, nodes = [], pulses = [];
   var LINK = 130;            // px — edge threshold (scaled by viewport)
   var MAX_LINK_ALPHA = 0.13;
-  var NODE_ALPHA = 0.38; // a touch more vivid than 0.30 — the violet
+  var NODE_ALPHA = 0.38; // a touch more vivid than 0.30 — the coloured
   // vertices read a little stronger now, but still a faint watermark.
   var PULSE_MAX = 14;
   var mouse = { x: -9999, y: -9999 };
@@ -32,8 +32,9 @@
     var target = Math.max(60, Math.min(160, Math.floor(W * H / 9000)));
     nodes = [];
     for (var i = 0; i < target; i++) {
-      // The vertices are violet (the mystery): mostly the main violet,
-      // with a few softer and a few deeper violet tones for depth.
+      // The vertices carry the whole palette, not one colour: ~35% teal
+      // (structure), ~25% violet (mystery), ~25% gold (insight), ~15%
+      // coral (experience) — the same four meanings as the theme.
       var roll = Math.random();
       nodes.push({
         x: Math.random() * W,
@@ -41,7 +42,7 @@
         vx: (Math.random() - 0.5) * 0.5,
         vy: (Math.random() - 0.5) * 0.5,
         r: 1.2 + Math.random() * 1.6,
-        c: roll < 0.6 ? '167,139,250' : (roll < 0.85 ? '196,181,253' : '139,92,246')
+        c: roll < 0.35 ? '13,148,136' : (roll < 0.60 ? '167,139,250' : (roll < 0.85 ? '251,191,36' : '251,113,133'))
       });
     }
   }
@@ -76,7 +77,9 @@
         if (d2 < LINK * LINK) {
           d = Math.sqrt(d2);
           alpha = (1 - d / LINK) * MAX_LINK_ALPHA;
-          ctx.strokeStyle = 'rgba(94,234,212,' + alpha.toFixed(3) + ')';
+          // Neutral lavender-grey edges: the four node colours are the
+          // colour story; a coloured web would fight them.
+          ctx.strokeStyle = 'rgba(168,168,200,' + alpha.toFixed(3) + ')';
           ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
           links.push([i, j]);

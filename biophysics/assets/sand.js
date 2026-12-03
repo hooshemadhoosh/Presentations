@@ -88,7 +88,10 @@
         // Every visible character's rect, in the text colour.
         var walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT, null);
         var node, count = 0;
-        ctx.fillStyle = '#e8f5f2';
+        ctx.fillStyle = '#f5f0e6'; // the deck's cream ink: the grains
+        // inherit the slide's own colours (cream text, teal headings,
+        // gold emphasis, violet h3, coral kickers), so the sand is the
+        // palette, not one colour.
         while ((node = walker.nextNode())) {
           var text = node.nodeValue;
           if (!text || !text.trim()) continue;
@@ -324,17 +327,27 @@
   }
 
   // Generic sand burst used when a snapshot fails, so a transition is
-  // never a plain cut: teal grains burst from the centre and fall away.
+  // never a plain cut: warm gold/white grains burst from the centre
+  // and fall away, with a mix of the palette's hues (teal, violet,
+  // coral) among them — the same colours as the slide's own sand.
+  var BURST_COLORS = [
+    [251, 191, 36], [251, 191, 36], [251, 191, 36], // gold (the core)
+    [245, 240, 230], [245, 240, 230],               // cream white
+    [45, 212, 191],                                 // teal
+    [167, 139, 250],                                // violet
+    [251, 113, 133]                                 // coral
+  ];
   function burst() {
     var parts = [];
     for (var i = 0; i < 900; i++) {
       var a = Math.random() * Math.PI * 2, r = Math.random() * 60;
+      var col = BURST_COLORS[Math.floor(Math.random() * BURST_COLORS.length)];
       parts.push({
         hx: W / 2, hy: H / 2,
         x: W / 2 + Math.cos(a) * r, y: H / 2 + Math.sin(a) * r,
         vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4,
         fa: 1,
-        r: 45, g: 212, b: 191, s: 1 + Math.random() * 1.6
+        r: col[0], g: col[1], b: col[2], s: 1 + Math.random() * 1.6
       });
     }
     return new Promise(function (resolve) {

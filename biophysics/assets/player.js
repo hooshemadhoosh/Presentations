@@ -1,8 +1,20 @@
-// player.js — icon-only video player: fullscreen + clickable transcript.
-// No text labels on buttons (icons only); the transcript is kept exactly
-// as the user liked it: every cue is a button that seeks to that moment.
+// player.js — Video.js 10 player for the presentation deck.
+//
+// The video is a native <video> with a native <track> (WebVTT); the
+// subtitles are rendered by the browser from that track. Video.js 10
+// (@videojs/html, vendored in assets/videojs/videojs.js, no CDN) provides
+// the skin: play/pause, ±10s seek, volume, speed menu, CC toggle, PiP,
+// fullscreen and hotkeys. A small custom transcript panel is built from
+// the native TextTrack cues (click-to-seek, active highlight, auto-scroll).
+//
+// No button carries Persian text — icons/shapes only. Persian wording is
+// kept only in aria-label / title tooltips. The transcript header title
+// («متن و زمان‌بندی») is a title, not a button, so it stays as text.
+// The player UI is forced to English (lang="en" on <video-player>) so no
+// Video.js control renders a Persian label.
 (function () {
   'use strict';
+
   var FA = '۰۱۲۳۴۵۶۷۸۹';
   function faDigits(s) { return String(s).replace(/\d/g, function (d) { return FA[+d]; }); }
   function fmt(t) {
@@ -10,207 +22,179 @@
     var m = Math.floor(t / 60), s = Math.floor(t % 60);
     return faDigits(m + ':' + (s < 10 ? '0' : '') + s);
   }
-  var ICONS = {
-    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
-    pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
-    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
-    fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>',
-    vol: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    mute: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    cc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10.5 10.5a2.2 2.2 0 1 0 0 3M17.5 10.5a2.2 2.2 0 1 0 0 3" stroke-linecap="round"/></svg>',
-    fs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
-    fsExit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'
-  };
-  var SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
   function el(tag, cls, html) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (html != null) n.innerHTML = html;
     return n;
   }
+  // The real event target, even inside a shadow DOM (composedPath reveals
+  // it; e.target is retargeted to the host element).
+  function realTarget(e) {
+    if (e.composedPath) { var p = e.composedPath(); if (p && p.length) return p[0]; }
+    return e.target;
+  }
+
+  // Icons for the custom parts (transcript toggle + close). Everything
+  // else (play, volume, fullscreen, CC, speed) is a Video.js icon/symbol.
+  var ICONS = {
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  };
+  // Exact speed menu, set on the skin's playback-rate radio group.
+  var SPEEDS = '0.5 0.75 1 1.25 1.5 2';
+
+  // Minimal WebVTT parser (fallback only — the transcript normally reads
+  // the native TextTrack; this runs if that track never loads its cues).
+  function parseVTT(text) {
+    var cues = [];
+    function toSec(s) {
+      var m = /^(\d+):(\d{2}):(\d{2})\.(\d{3})$/.exec(s) || /^(\d{2}):(\d{2})\.(\d{3})$/.exec(s);
+      if (!m) return null;
+      if (m.length === 5) return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000;
+      return (+m[1]) * 60 + (+m[2]) + (+m[3]) / 1000;
+    }
+    String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n').split(/\n\n+/).forEach(function (b) {
+      var lines = b.split('\n').filter(function (l) { return l.trim() !== ''; });
+      if (!lines.length) return;
+      var i = 0;
+      if (lines[0].indexOf('-->') === -1) i = 1; // optional numeric cue id
+      if (i >= lines.length) return;
+      var tm = lines[i].split('-->');
+      if (tm.length !== 2) return;
+      var start = toSec(tm[0].trim()), end = toSec(tm[1].trim());
+      if (start == null || end == null) return;
+      var txt = lines.slice(i + 1).join('\n').trim();
+      if (txt) cues.push({ start: start, end: end, text: txt });
+    });
+    return cues;
+  }
 
   function initPlayer(root) {
     var video = root.querySelector('video');
-    // Cue files declare their array with const, which does NOT become a
-    // window property — window[name] alone would find nothing and leave
-    // the player with no subtitles and an empty transcript. Resolve the
-    // named global properly (var files work via window; const via Function).
-    function resolveCues(name) {
-      if (!name) return []; // videos without subtitles (e.g. Persian Dinani)
-      if (window[name]) return window[name];
-      try { var v = Function('return (' + name + ')')(); return Array.isArray(v) ? v : []; } catch (e) { return []; }
-    }
-    var cues = resolveCues(root.dataset.cues);
-    video.src = root.dataset.video;
-    video.preload = 'metadata';
-    video.playsInline = true;
+    if (!video) return;
+    var playerEl = root.querySelector('video-player');
+    var skinEl = root.querySelector('video-skin');
+    var trackEl = video.querySelector('track');
+    var vttUrl = root.getAttribute('data-vtt') || (trackEl ? trackEl.getAttribute('src') : '') || '';
+    var transcriptEl = root.querySelector('.vp-transcript');
+    var hasCues = !!trackEl;
     root.tabIndex = 0;
 
-    var stage = root.querySelector('.vp-stage');
-    var sub = root.querySelector('.vp-sub');
-    var subSpan = document.createElement('span');
-    sub.appendChild(subSpan);
-    var bigPlay = el('button', 'vp-bigplay', ICONS.play);
-    bigPlay.setAttribute('aria-label', 'play');
-    stage.appendChild(bigPlay);
-
-    // controls bar
-    var bar = el('div', 'vp-controls');
-    var btnPlay = el('button', '', ICONS.play); btnPlay.setAttribute('aria-label', 'play / pause');
-    var btnBack = el('button', '', ICONS.back); btnBack.setAttribute('aria-label', 'back 10 seconds');
-    var btnFwd = el('button', '', ICONS.fwd); btnFwd.setAttribute('aria-label', 'forward 10 seconds');
-    var time = el('span', 'vp-time', faDigits('0:00') + ' / ' + faDigits('0:00'));
-    var prog = el('div', 'vp-progress');
-    var track = el('div', 'vp-track');
-    var buffered = el('div', 'vp-buffered');
-    var played = el('div', 'vp-played');
-    var knob = el('div', 'vp-knob');
-    track.appendChild(buffered); track.appendChild(played);
-    prog.appendChild(track); prog.appendChild(knob);
-    var btnSpeed = el('button', 'vp-speed', '1×'); btnSpeed.setAttribute('aria-label', 'playback speed');
-    var speedMenu = el('div', 'vp-speedmenu');
-    SPEEDS.forEach(function (s) {
-      var b = el('button', s === 1 ? 'on' : '', faDigits(String(s)) + '×');
-      b.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        video.playbackRate = s;
-        btnSpeed.textContent = faDigits(String(s)) + '×';
-        speedMenu.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
-        b.classList.add('on');
-        speedMenu.classList.remove('open');
-      });
-      speedMenu.appendChild(b);
-    });
-    var btnCC = el('button', 'on', ICONS.cc); btnCC.setAttribute('aria-label', 'subtitles');
-    var btnMute = el('button', '', ICONS.vol); btnMute.setAttribute('aria-label', 'mute');
-    var vol = el('input', 'vp-vol');
-    vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = 0.05; vol.value = 1;
-    vol.setAttribute('aria-label', 'volume');
-    var btnFS = el('button', '', ICONS.fs); btnFS.setAttribute('aria-label', 'fullscreen');
-    bar.appendChild(btnPlay); bar.appendChild(btnBack); bar.appendChild(btnFwd);
-    bar.appendChild(time); bar.appendChild(prog);
-    bar.appendChild(btnSpeed); bar.appendChild(btnCC); bar.appendChild(btnMute);
-    bar.appendChild(vol); bar.appendChild(btnFS);
-    root.appendChild(bar);
-    root.appendChild(speedMenu);
-
-    // transcript
-    var tr = el('div', 'vp-transcript');
-    var cueBtns = cues.map(function (c) {
-      var b = el('button', '', '<span class="t">' + fmt(c.start) + '</span>' + escapeHtml(c.text));
-      b.addEventListener('click', function () {
-        video.currentTime = c.start + 0.05;
-        video.play();
-      });
-      tr.appendChild(b);
-      return b;
-    });
-    root.appendChild(tr);
-    // no subtitles: hide the CC toggle and the empty transcript panel
-    if (cues.length === 0) { btnCC.style.display = 'none'; tr.style.display = 'none'; }
-
-    function escapeHtml(s) {
-      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function setPlaying(p) {
-      root.classList.toggle('playing', p);
-      if (p) root.classList.add('has-played'); // the poster never returns
-      btnPlay.innerHTML = p ? ICONS.pause : ICONS.play;
-    }
-    function togglePlay() { if (video.paused) video.play(); else video.pause(); }
-    video.addEventListener('play', function () { setPlaying(true); });
-    video.addEventListener('pause', function () { setPlaying(false); });
-    video.addEventListener('click', togglePlay);
-    btnPlay.addEventListener('click', togglePlay);
-    bigPlay.addEventListener('click', togglePlay);
-    btnBack.addEventListener('click', function () { video.currentTime = Math.max(0, video.currentTime - 10); });
-    btnFwd.addEventListener('click', function () { video.currentTime = Math.min(video.duration || 0, video.currentTime + 10); });
-
+    // ---------------- transcript ----------------
+    var cueBtns = [];
+    var cues = []; // [{start, end, text}]
     var currentCue = -1;
-    video.addEventListener('timeupdate', function () {
-      var t = video.currentTime, d = video.duration || 0;
-      time.textContent = fmt(t) + ' / ' + fmt(d);
-      var pct = d ? (t / d) * 100 : 0;
-      played.style.width = pct + '%';
-      knob.style.left = pct + '%';
+    var trList = null;
+    var trClose = null;
+    if (transcriptEl) {
+      // Header (fullscreen side panel / mobile sheet only — CSS hides it
+      // in normal mode): a title and a close button (× shape, not text).
+      var trHead = el('div', 'vp-tr-head');
+      trHead.appendChild(el('span', 'vp-tr-title', 'متن و زمان‌بندی'));
+      trClose = el('button', 'vp-tr-close', ICONS.close);
+      trClose.type = 'button';
+      trClose.setAttribute('aria-label', 'بستن متن');
+      trClose.title = 'بستن متن';
+      trHead.appendChild(trClose);
+      transcriptEl.appendChild(trHead);
+      // Drag handle for the mobile bottom sheet.
+      transcriptEl.appendChild(el('div', 'vp-tr-grip'));
+      trList = el('div', 'vp-tr-list');
+      transcriptEl.appendChild(trList);
+    }
+    // Scrim for the mobile bottom sheet (tap to dismiss).
+    var scrim = el('div', 'vp-scrim');
+    root.appendChild(scrim);
+    scrim.addEventListener('click', function () { hideSheet(); });
+
+    function buildCueList() {
+      if (!trList) return;
+      trList.innerHTML = '';
+      cueBtns = cues.map(function (c) {
+        var b = el('button', '', '<span class="t">' + fmt(c.start) + '</span>' + escapeHtml(c.text));
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          video.currentTime = c.start + 0.05;
+          video.play();
+          root.focus();
+        });
+        trList.appendChild(b);
+        return b;
+      });
+      currentCue = -1;
+      updateActiveCue();
+    }
+
+    function updateActiveCue() {
+      if (!cues.length) return;
+      var t = video.currentTime;
       var idx = -1;
       for (var i = 0; i < cues.length; i++) {
         if (t >= cues[i].start && t <= cues[i].end) { idx = i; break; }
       }
-      if (idx !== currentCue) {
-        currentCue = idx;
-        subSpan.textContent = idx >= 0 ? cues[idx].text : '';
-        cueBtns.forEach(function (b, j) { b.classList.toggle('active', j === idx); });
-        if (idx >= 0 && cueBtns[idx]) {
-          cueBtns[idx].scrollIntoView({ block: 'center' });
-        }
+      if (idx === currentCue) return;
+      currentCue = idx;
+      cueBtns.forEach(function (b, j) { b.classList.toggle('active', j === idx); });
+      if (idx >= 0 && cueBtns[idx]) cueBtns[idx].scrollIntoView({ block: 'nearest' });
+    }
+
+    // Cues come from the native TextTrack (the same track that renders the
+    // subtitles). If it never loads, fall back to fetching + parsing the
+    // .vtt ourselves so the transcript still works.
+    function cuesFromTrack() {
+      if (!trackEl || !trackEl.track) return [];
+      var tc = trackEl.track;
+      if (!tc.cues || !tc.cues.length) return [];
+      var out = [];
+      for (var i = 0; i < tc.cues.length; i++) {
+        var c = tc.cues[i];
+        out.push({ start: c.startTime, end: c.endTime, text: c.text });
       }
-    });
-    video.addEventListener('progress', function () {
-      try {
-        var d = video.duration;
-        if (d && video.buffered.length) {
-          buffered.style.width = (video.buffered.end(video.buffered.length - 1) / d * 100) + '%';
-        }
-      } catch (e) { /* ignore */ }
-    });
-    video.addEventListener('loadedmetadata', function () {
-      time.textContent = fmt(0) + ' / ' + fmt(video.duration);
-    });
-
-    var seeking = false;
-    function seekFromEvent(e) {
-      var r = track.getBoundingClientRect();
-      var x = (e.clientX - r.left) / r.width;
-      x = Math.max(0, Math.min(1, x));
-      video.currentTime = x * (video.duration || 0);
+      return out;
     }
-    prog.addEventListener('pointerdown', function (e) { seeking = true; prog.setPointerCapture(e.pointerId); seekFromEvent(e); });
-    prog.addEventListener('pointermove', function (e) { if (seeking) seekFromEvent(e); });
-    prog.addEventListener('pointerup', function () { seeking = false; });
-
-    btnSpeed.addEventListener('click', function (e) {
-      e.stopPropagation();
-      // Anchor the menu above the speed button: its left edge lines up with
-      // the button's left edge (relative to the player box).
-      var pr = root.getBoundingClientRect(), br = btnSpeed.getBoundingClientRect();
-      speedMenu.style.left = (br.left - pr.left) + 'px';
-      speedMenu.classList.toggle('open');
-    });
-    document.addEventListener('click', function () { speedMenu.classList.remove('open'); });
-
-    btnCC.addEventListener('click', function () {
-      root.classList.toggle('subs-off');
-      var off = root.classList.contains('subs-off');
-      btnCC.classList.toggle('on', !off);
-      btnCC.classList.toggle('cc-off', off);
-    });
-    btnMute.addEventListener('click', function () {
-      video.muted = !video.muted;
-      btnMute.innerHTML = video.muted ? ICONS.mute : ICONS.vol;
-    });
-    vol.addEventListener('input', function () {
-      video.volume = parseFloat(vol.value);
-      video.muted = video.volume === 0;
-      btnMute.innerHTML = video.muted ? ICONS.mute : ICONS.vol;
-    });
-
-    function isFS() { return document.fullscreenElement === root || root.classList.contains('pseudo-fs'); }
-    function enterPseudoFS() {
-      root.classList.add('pseudo-fs');
-      btnFS.innerHTML = ICONS.fsExit;
+    function tryLoadFromTrack() {
+      var got = cuesFromTrack();
+      if (got.length) { cues = got; buildCueList(); return true; }
+      return false;
     }
+    if (hasCues) {
+      if (!tryLoadFromTrack()) {
+        if (trackEl) trackEl.addEventListener('load', tryLoadFromTrack);
+        setTimeout(function () {
+          if (cues.length || !vttUrl) return;
+          fetch(vttUrl).then(function (r) { return r.text(); }).then(function (t) {
+            var got = parseVTT(t);
+            if (got.length && !cues.length) { cues = got; buildCueList(); }
+          }).catch(function () { /* keep the transcript empty */ });
+        }, 3000);
+      }
+      if (trackEl && trackEl.track) trackEl.track.addEventListener('cuechange', updateActiveCue);
+      video.addEventListener('timeupdate', updateActiveCue);
+    } else {
+      // No subtitles (Dinani, Persian audio): hide the transcript entirely.
+      if (transcriptEl) transcriptEl.style.display = 'none';
+      root.classList.add('no-cues');
+    }
+
+    // ---------------- fullscreen ----------------
     // Guards the delayed fallback: a later toggle or a fullscreen exit
     // invalidates any pending "did fullscreen engage?" check.
     var fsToken = 0;
+    function isFS() {
+      return document.fullscreenElement === root || root.classList.contains('pseudo-fs');
+    }
+    function enterPseudoFS() {
+      root.classList.add('pseudo-fs');
+    }
     function toggleFS() {
       if (document.fullscreenElement === root) { fsToken++; document.exitFullscreen(); return; }
       if (root.classList.contains('pseudo-fs')) {
         fsToken++;
         root.classList.remove('pseudo-fs');
-        btnFS.innerHTML = ICONS.fs;
         return;
       }
       var token = ++fsToken;
@@ -229,26 +213,184 @@
         enterPseudoFS();
       }
     }
-    btnFS.addEventListener('click', toggleFS);
     document.addEventListener('fullscreenchange', function () {
-      if (!isFS()) fsToken++;
-      btnFS.innerHTML = isFS() ? ICONS.fsExit : ICONS.fs;
+      // A real fullscreen exit invalidates any pending silent-failure check.
+      if (document.fullscreenElement !== root) fsToken++;
     });
 
-    root.addEventListener('keydown', function (e) {
-      if (e.target.tagName === 'INPUT') return;
-      // A focused button already toggles on Space natively: don't double it.
-      if ((e.code === 'Space' || e.key === 'k') && e.target.closest('button')) return;
-      if (e.code === 'Space' || e.key === 'k') { e.preventDefault(); e.stopPropagation(); togglePlay(); }
-      else if (e.key === 'ArrowRight') { e.stopPropagation(); video.currentTime += 5; }
-      else if (e.key === 'ArrowLeft') { e.stopPropagation(); video.currentTime -= 5; }
-      else if (e.key === 'f' || e.key === 'F') { e.stopPropagation(); toggleFS(); }
-      else if (e.key === 'm' || e.key === 'M') { e.stopPropagation(); btnMute.click(); }
-      else if (e.key === 'Escape' && root.classList.contains('pseudo-fs')) {
-        root.classList.remove('pseudo-fs');
-        btnFS.innerHTML = ICONS.fs;
+    // ---------------- transcript panel / mobile sheet ----------------
+    // The toggle is an icon (list glyph), never the word «متن». It floats
+    // in the top corner and is only visible in fullscreen (CSS); in normal
+    // mode the transcript sits below the video and needs no toggle.
+    // (It cannot live inside the skin's control bar: the bar is inside
+    // Video.js's shadow DOM, and forking the skin just for one button
+    // would lose upstream fixes. The floating button is the equivalent.)
+    var btnTr = el('button', 'vp-tr-toggle on', ICONS.list);
+    btnTr.type = 'button';
+    btnTr.setAttribute('aria-label', 'متن و زمان‌بندی');
+    btnTr.title = 'متن و زمان‌بندی';
+    root.appendChild(btnTr);
+    if (!hasCues) btnTr.style.display = 'none';
+
+    function setTranscriptPanel(show) {
+      root.classList.toggle('tr-hidden', !show);
+      btnTr.classList.toggle('on', show);
+    }
+    // Mobile bottom sheet states: peek (default) / open / hidden.
+    function showSheet() { root.classList.add('sheet-open'); root.classList.remove('sheet-hidden'); }
+    function hideSheet() { root.classList.add('sheet-hidden'); root.classList.remove('sheet-open'); }
+    function toggleSheet() {
+      if (root.classList.contains('sheet-open')) hideSheet();
+      else showSheet();
+    }
+    function isMobile() { return window.innerWidth <= 700; }
+    btnTr.addEventListener('click', function () {
+      if (isMobile() && isFS()) toggleSheet();
+      else setTranscriptPanel(root.classList.contains('tr-hidden'));
+    });
+    if (trClose) trClose.addEventListener('click', function () {
+      if (isMobile() && isFS()) hideSheet();
+      else setTranscriptPanel(false);
+    });
+    // Swipe-down on the sheet (drag the grip / header area) dismisses it.
+    var sheetTouch = null;
+    if (transcriptEl) {
+      transcriptEl.addEventListener('touchstart', function (e) {
+        if (!(isMobile() && isFS())) return;
+        sheetTouch = { y0: e.touches[0].clientY, dy: 0 };
+      }, { passive: true });
+      transcriptEl.addEventListener('touchmove', function (e) {
+        if (!sheetTouch) return;
+        sheetTouch.dy = e.touches[0].clientY - sheetTouch.y0;
+        if (sheetTouch.dy > 0) transcriptEl.style.transform = 'translateY(' + sheetTouch.dy + 'px)';
+      }, { passive: true });
+      transcriptEl.addEventListener('touchend', function () {
+        if (!sheetTouch) return;
+        var dy = sheetTouch.dy;
+        sheetTouch = null;
+        transcriptEl.style.transform = '';
+        if (dy > 80) hideSheet();
+      }, { passive: true });
+    }
+
+    // ---------------- Video.js upgrade-dependent setup ----------------
+    // Runs once the vendored bundle has defined <video-skin> and its
+    // shadow DOM exists. The skin's shadow root is OPEN, so the container
+    // and the settings groups are reachable from here.
+    function onSkinReady(fn) {
+      function tryRun() {
+        if (skinEl && skinEl.shadowRoot) { fn(skinEl); return true; }
+        return false;
+      }
+      if (tryRun()) return;
+      if (window.customElements && customElements.whenDefined) {
+        customElements.whenDefined('video-skin').then(function () {
+          requestAnimationFrame(function () {
+            if (tryRun()) return;
+            var n = 0;
+            (function poll() {
+              if (tryRun() || ++n > 30) return;
+              requestAnimationFrame(poll);
+            })();
+          });
+        });
+      }
+    }
+    onSkinReady(function (skin) {
+      var shadow = skin.shadowRoot;
+      var container = shadow.querySelector('media-container');
+      if (container) {
+        // (1) Video.js makes the <media-container> fullscreen by default;
+        // the transcript panel (a child of .vplayer, outside the skin)
+        // would be excluded. Redirect fullscreen to .vplayer instead, so
+        // the transcript survives fullscreen.
+        container.requestFullscreen = function () {
+          var token = ++fsToken;
+          if (root.requestFullscreen) {
+            var p = root.requestFullscreen.apply(root, arguments);
+            if (p && p.catch) p.catch(function () { enterPseudoFS(); });
+            setTimeout(function () {
+              if (token !== fsToken) return;
+              if (document.fullscreenElement !== root && !root.classList.contains('pseudo-fs')) enterPseudoFS();
+            }, 800);
+            return p;
+          }
+          return HTMLElement.prototype.requestFullscreen.apply(container, arguments);
+        };
+        // (2) Video.js decides it is fullscreen by checking
+        // container.matches(':fullscreen') — but :fullscreen only matches
+        // the fullscreen element itself, and that is now .vplayer, not the
+        // container. Without this the fullscreen button would never toggle
+        // back to "exit". Report the truth for this one selector only.
+        var origMatches = container.matches.bind(container);
+        container.matches = function (selector) {
+          if (selector === ':fullscreen' && document.fullscreenElement === root) return true;
+          return origMatches(selector);
+        };
+      }
+      // (3) Exact speed menu: 0.5 0.75 1 1.25 1.5 2.
+      var rateGroup = shadow.querySelector('media-playback-rate-radio-group');
+      if (rateGroup) rateGroup.setAttribute('rates', SPEEDS);
+      // (4) No subtitles: hide the skin's CC button too (the transcript
+      // and the toggle are already hidden above).
+      if (!hasCues) {
+        var ccBtn = shadow.querySelector('media-captions-button');
+        if (ccBtn) ccBtn.style.display = 'none';
       }
     });
+
+    // ---------------- keyboard ----------------
+    function togglePlay() { if (video.paused) video.play(); else video.pause(); }
+    // Capture phase: arrows seek ±5s. This runs before the skin's own
+    // hotkeys (±10s), so the arrows never reach them.
+    root.addEventListener('keydown', function (e) {
+      var t = realTarget(e);
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        e.stopPropagation();
+        var d = e.key === 'ArrowRight' ? 5 : -5;
+        video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + d));
+      }
+    }, true);
+    // Bubble phase: the remaining shortcuts, only when the skin's hotkey
+    // did not already handle the key (it calls preventDefault when it does,
+    // so defaultPrevented tells us). This covers the case where focus is on
+    // the player root or on a transcript button, where the skin's hotkeys
+    // (which listen inside the skin) never see the key.
+    root.addEventListener('keydown', function (e) {
+      var t = realTarget(e);
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+      if (e.defaultPrevented) return; // the skin already handled it
+      var k = e.key;
+      if (k === ' ' || e.code === 'Space') {
+        // A focused button already toggles on Space natively: don't double it.
+        if (t && t.tagName === 'BUTTON') return;
+        e.preventDefault();
+        togglePlay();
+      } else if (k === 'k' || k === 'K') {
+        togglePlay();
+      } else if (k === 'j' || k === 'J') {
+        video.currentTime = Math.max(0, video.currentTime - 10);
+      } else if (k === 'l' || k === 'L') {
+        video.currentTime = Math.min(video.duration || 0, video.currentTime + 10);
+      } else if (k === 'f' || k === 'F') {
+        toggleFS();
+      } else if (k === 'm' || k === 'M') {
+        video.muted = !video.muted;
+      } else if (k === 'c' || k === 'C') {
+        if (trackEl && trackEl.track) {
+          var tr = trackEl.track;
+          tr.mode = (tr.mode === 'showing') ? 'disabled' : 'showing';
+        }
+      } else if (k === 'Escape' && root.classList.contains('pseudo-fs')) {
+        fsToken++;
+        root.classList.remove('pseudo-fs');
+      }
+    });
+
+    // ---------------- play state / focus ----------------
+    video.addEventListener('play', function () { root.classList.add('has-played'); }); // the poster never returns
     // After clicking any control, keep keyboard focus on the player root so
     // Space/arrows always mean "control the video" (and never leak to the deck).
     root.addEventListener('click', function (e) {
@@ -265,6 +407,16 @@
         if (a && a.closest && a.closest('.vplayer')) a.blur();
       });
     }
+
+    // ---------------- Video.js load fallback ----------------
+    // If the vendored bundle never defines the player (e.g. a bad push),
+    // fall back to the browser's native controls so the video still plays.
+    // The transcript and subtitles (native <track>) keep working regardless.
+    setTimeout(function () {
+      if (!window.customElements || !customElements.get('video-player')) {
+        video.controls = true;
+      }
+    }, 5000);
   }
 
   document.querySelectorAll('.vplayer').forEach(initPlayer);

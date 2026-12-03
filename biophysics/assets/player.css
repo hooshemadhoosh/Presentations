@@ -1,32 +1,76 @@
-/* player.css — icon-only video player (teal), with fullscreen + transcript */
+/* player.css — Video.js 10 player (indigo-night), with fullscreen + transcript.
+   The skin itself is styled through Video.js's --media-* custom properties
+   (they inherit through the skin's shadow DOM). Subtitles are the native
+   <track> rendering, styled via ::cue. No dark background behind the
+   words: readability comes from a strong multi-layer text outline
+   (YouTube style). */
 .vplayer {
   direction: rtl;
   text-align: right;
-  background: #06231f;
-  border: 1px solid rgba(94, 234, 212, 0.25);
+  background: #12122e;
+  border: 1px solid rgba(167, 139, 250, 0.3);
   border-radius: 16px;
   overflow: hidden;
   max-width: 1060px;
   margin: 0 auto;
-  position: relative; /* the speed menu anchors to this box */
-}
-.vplayer .vp-stage {
   position: relative;
-  background: linear-gradient(160deg, #0d3a34, #041f1b);
-  aspect-ratio: 16 / 9;
+  font-family: 'Arad', Tahoma, sans-serif;
+  /* Video.js 10 skin theme (indigo-night). These inherit into the skin's
+     shadow DOM, so the control bar, menus and popovers all follow. */
+  --media-accent-color: #0d9488;
+  --media-primary: #0d9488;
+  --media-accent: #14b8a6;
+  --media-primary-foreground: #f5f0e6;
+  --media-accent-foreground: #12122e;
+  --media-background: #12122e;
+  --media-foreground: #f5f0e6;
+  --media-surface: #1a1a3e;
+  --media-surface-border: rgba(245, 240, 230, 0.14);
+  --media-popover: #1a1a3e;
+  --media-popover-foreground: #f5f0e6;
+  --media-muted-foreground: #a8a8c8;
+  --media-border: rgba(245, 240, 230, 0.16);
+  --media-slider-fill: #fbbf24;
+  --media-ring: rgba(251, 191, 36, 0.45);
+  --media-scrollbar-thumb-color: #0d9488;
+  --media-control-radius: 9px;
 }
-/* Poster: an opaque dark panel with the video title, shown until the first
-   play. It hides the blank white box the <video> element shows before any
-   frame loads, and never returns once the video has played. */
-.vplayer .vp-poster {
-  position: absolute;
-  inset: 0;
+
+/* The player + skin are block boxes (Video.js defaults video-player to
+   display: contents; an explicit block keeps the layout deterministic). */
+.vplayer video-player {
+  display: block;
+  width: 100%;
+  font-family: 'Arad', Tahoma, sans-serif;
+}
+.vplayer video-skin {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  font-family: 'Arad', Tahoma, sans-serif;
+  background: #000;
+}
+.vplayer video-skin video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* Poster: the video title, shown until the first play. It hides the blank
+   box the <video> element shows before any frame loads, and never returns
+   once the video has played. (Video.js's own poster also hides on play;
+   this is belt and braces.) */
+.vplayer .vp-poster-title {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 0 18px 13%;
-  background: linear-gradient(160deg, #0d3a34, #041f1b);
-  color: #5eead4;
+  background: linear-gradient(160deg, #1a1a3e, #12122e);
+  color: #14b8a6;
   font-family: 'Arad', Tahoma, sans-serif;
   font-size: clamp(16px, 2.6vw, 26px);
   font-weight: 700;
@@ -34,187 +78,40 @@
   line-height: 1.8;
   pointer-events: none;
 }
-.vplayer.has-played .vp-poster { display: none; }
-.vplayer .vp-stage video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: #000;
-}
-.vplayer .vp-sub {
-  position: absolute;
-  left: 50%;
-  bottom: 7%;
-  transform: translateX(-50%);
-  max-width: 88%;
-  text-align: center;
-  font-size: clamp(15px, 2.4vw, 24px);
-  line-height: 1.9;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.8);
-  pointer-events: none;
-  padding: 0 0.4em;
-}
-.vplayer .vp-sub span {
-  background: rgba(0, 0, 0, 0.55);
-  border-radius: 0.45em;
-  padding: 0.08em 0.55em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-.vplayer .vp-sub span:empty { display: none; }
-.vplayer.subs-off .vp-sub { display: none; }
-/* Big play button: sits in the upper part of the stage, clear of the
-   subtitle zone at the bottom, so it never covers subtitle words. */
-.vplayer .vp-bigplay {
-  position: absolute;
-  top: 24%;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(20, 184, 166, 0.92);
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-.vplayer .vp-bigplay:hover { transform: scale(1.07); background: #14b8a6; }
-.vplayer .vp-bigplay svg { width: 40px; height: 40px; }
-.vplayer.playing .vp-bigplay { display: none; }
+.vplayer.has-played .vp-poster-title { display: none; }
 
-/* controls — icon only, no text labels */
-.vplayer .vp-controls {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 8px;
-  background: #0a2e2a;
-}
-.vplayer .vp-controls button {
+/* Subtitles (native <track>): small and pinned to the bottom zone by the
+   browser + the skin's --media-caption-track-y lift (the skin raises the
+   track above the control bar while the bar is visible). No dark pill
+   behind the words — only the strong outline. */
+.vplayer video::cue {
+  font-family: 'Arad', Tahoma, sans-serif;
+  font-size: clamp(13px, 1.8vw, 18px);
+  line-height: 1.7;
+  color: #fff;
   background: transparent;
-  border: none;
-  color: #c9e8e2;
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
+  direction: rtl;
+  text-shadow:
+    0 0 4px rgba(0, 0, 0, 0.95),
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 2px 6px rgba(0, 0, 0, 0.85),
+    1px 0 2px rgba(0, 0, 0, 0.85),
+    -1px 0 2px rgba(0, 0, 0, 0.85),
+    0 -1px 2px rgba(0, 0, 0, 0.85);
 }
-.vplayer .vp-controls button:hover { background: rgba(94, 234, 212, 0.14); color: #5eead4; }
-.vplayer .vp-controls button.on { color: #5eead4; background: rgba(94, 234, 212, 0.16); }
-/* subtitles off must look off: the CC button dims instead of staying
-   highlighted (the old 'on' class alone was ambiguous after a click). */
-.vplayer .vp-controls button.cc-off { opacity: 0.45; }
-.vplayer .vp-controls button svg { width: 21px; height: 21px; }
-.vplayer .vp-speed {
-  width: auto !important;
-  min-width: 44px;
-  font-family: 'Arad', Tahoma, sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  padding: 0 6px;
-}
-.vplayer .vp-time {
-  font-size: 13px;
-  color: #9fc6bd;
-  white-space: nowrap;
-  padding: 0 6px;
-  font-variant-numeric: tabular-nums;
-}
-.vplayer .vp-progress {
-  direction: ltr;
-  position: relative;
-  flex: 1;
-  height: 22px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-}
-.vplayer .vp-progress .vp-track {
-  position: relative;
-  width: 100%;
-  height: 5px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.18);
-  overflow: hidden;
-}
-.vplayer .vp-buffered {
-  position: absolute;
-  top: 0; left: 0; bottom: 0;
-  width: 0;
-  background: rgba(255, 255, 255, 0.28);
-}
-.vplayer .vp-played {
-  position: absolute;
-  top: 0; left: 0; bottom: 0;
-  width: 0;
-  background: linear-gradient(90deg, #2dd4bf, #40e0d0 55%, #a78bfa);
-}
-.vplayer .vp-knob {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: #40e0d0;
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  pointer-events: none;
-}
-.vplayer .vp-progress:hover .vp-knob { opacity: 1; }
-.vplayer .vp-vol {
-  width: 74px;
-  accent-color: #40e0d0;
-  cursor: pointer;
-}
-/* The menu is positioned by JS above the speed button (its left edge is
-   set from the button's offset); without that it floated to the far left
-   of the screen because .vplayer was not a positioned ancestor. */
-.vplayer .vp-speedmenu {
-  position: absolute;
-  bottom: 52px;
-  background: #06231f;
-  border: 1px solid rgba(94, 234, 212, 0.5);
-  border-radius: 10px;
-  padding: 4px;
-  display: none;
-  flex-direction: column;
-  z-index: 5;
-}
-.vplayer .vp-speedmenu.open { display: flex; }
-.vplayer .vp-speedmenu button {
-  width: 100%;
-  text-align: center;
-  font-family: 'Arad', Tahoma, sans-serif;
-  font-size: 15px;
-  padding: 6px 14px;
-  color: #e8f5f2;
-}
-.vplayer .vp-speedmenu button.on { color: #5eead4; }
+.vplayer:fullscreen video::cue, .vplayer.pseudo-fs video::cue { font-size: clamp(15px, 2vw, 22px); }
 
 /* transcript — the cue list the user loved */
 .vplayer .vp-transcript {
   max-height: 172px;
   overflow-y: auto;
   padding: 6px 10px 10px;
-  background: #082825;
-  border-top: 1px solid rgba(94, 234, 212, 0.16);
+  background: #1a1a3e;
+  border-top: 1px solid rgba(167, 139, 250, 0.16);
   scrollbar-width: thin;
-  scrollbar-color: #14b8a6 transparent;
+  scrollbar-color: #0d9488 transparent;
 }
-.vplayer .vp-transcript button {
+.vplayer .vp-tr-list button {
   display: block;
   width: 100%;
   text-align: right;
@@ -225,65 +122,156 @@
   font-family: 'Arad', Tahoma, sans-serif;
   font-size: 14.5px;
   line-height: 1.9;
-  color: #b9d9d2;
+  color: #c9c9e0;
   cursor: pointer;
 }
-.vplayer .vp-transcript button:hover { background: rgba(94, 234, 212, 0.1); color: #e8f5f2; }
-.vplayer .vp-transcript button.active {
-  background: rgba(45, 212, 191, 0.18);
-  color: #5eead4;
+.vplayer .vp-tr-list button:hover { background: rgba(20, 184, 166, 0.1); color: #f5f0e6; }
+.vplayer .vp-tr-list button.active {
+  background: rgba(13, 148, 136, 0.2);
+  color: #2dd4bf;
 }
-.vplayer .vp-transcript button .t {
-  color: #6fa89e;
+.vplayer .vp-tr-list button .t {
+  color: #8a8aa8;
   font-size: 12px;
   margin-inline-end: 8px;
   font-variant-numeric: tabular-nums;
 }
-.vplayer .vp-transcript button.active .t { color: #5eead4; }
+.vplayer .vp-tr-list button.active .t { color: #2dd4bf; }
+/* Transcript header: only in fullscreen, where the transcript becomes a
+   side panel (desktop) or a bottom sheet (mobile). Hidden in normal mode,
+   where the transcript sits below the video as before. */
+.vplayer .vp-tr-head { display: none; }
+.vplayer .vp-tr-head > span {
+  font-family: 'Arad', Tahoma, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #14b8a6;
+}
+.vplayer .vp-transcript button.vp-tr-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #a8a8c8;
+  cursor: pointer;
+  flex: none;
+  line-height: 1;
+}
+.vplayer .vp-transcript button.vp-tr-close:hover { background: rgba(20, 184, 166, 0.14); color: #14b8a6; }
+.vplayer .vp-transcript button.vp-tr-close svg { width: 16px; height: 16px; }
+/* Drag handle: only on the mobile bottom sheet (fullscreen, ≤700px). */
+.vplayer .vp-tr-grip { display: none; }
+
+/* Transcript toggle: an icon button (list glyph), never a Persian word.
+   It floats in the top corner and is only visible in fullscreen; in
+   normal mode the transcript sits below the video and needs no toggle.
+   (It cannot live inside the skin's control bar — that bar is inside
+   Video.js's shadow DOM.) */
+.vplayer .vp-tr-toggle {
+  display: none;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 8;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 240, 230, 0.22);
+  background: rgba(18, 18, 46, 0.72);
+  color: #f5f0e6;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+.vplayer .vp-tr-toggle:hover { background: rgba(18, 18, 46, 0.9); color: #2dd4bf; }
+.vplayer .vp-tr-toggle.on { color: #2dd4bf; }
+.vplayer .vp-tr-toggle svg { width: 22px; height: 22px; }
+.vplayer:fullscreen .vp-tr-toggle, .vplayer.pseudo-fs .vp-tr-toggle { display: inline-flex; }
+
+/* Scrim for the mobile bottom sheet (tap to dismiss). */
+.vplayer .vp-scrim {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 5;
+}
 
 /* compact variant for embedding inside a slide (stage + transcript must fit
    in the 720px slide height together with the heading and the card padding) */
 .vplayer.compact { max-width: 600px; }
 .vplayer.compact .vp-transcript { max-height: 64px; }
-.vplayer.compact .vp-transcript button { font-size: 13.5px; line-height: 1.8; }
+.vplayer.compact .vp-tr-list button { font-size: 13.5px; line-height: 1.8; }
 
-/* narrow screens: hide the volume slider (mute button stays); controls
-   become real 44px tap targets with a thicker progress bar. */
-@media (max-width: 700px) {
-  .vplayer .vp-vol { display: none; }
-  .vplayer .vp-transcript { max-height: 150px; }
-  .vplayer .vp-transcript button { font-size: 15px; line-height: 1.9; }
-  .vplayer .vp-controls { padding: 8px 6px; gap: 4px; }
-  .vplayer .vp-controls button { width: 44px; height: 44px; }
-  .vplayer .vp-controls button svg { width: 24px; height: 24px; }
-  .vplayer .vp-speed { font-size: 15px; min-width: 48px; }
-  .vplayer .vp-time { font-size: 14px; }
-  .vplayer .vp-progress .vp-track { height: 8px; }
-  .vplayer .vp-bigplay { width: 68px; height: 68px; }
-}
-
-/* fullscreen: the whole player (video + controls + transcript) goes full.
-   The stage gets a DETERMINATE height (flex:1 alone let it collapse to 0
-   in some browsers, leaving the video invisible while the timer ran). */
+/* Fullscreen: the transcript leaves the bottom entirely and becomes a
+   vertical panel on the RIGHT of the screen (~320px, full height). The
+   player takes the left; the skin's own control bar sits at the bottom
+   of the video area. direction: ltr on the grid so the first column is
+   physically on the left (the player itself is rtl); the player and the
+   transcript each get their own direction back. */
 .vplayer:fullscreen, .vplayer.pseudo-fs {
   border-radius: 0;
   border: none;
   max-width: none;
   width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: #000;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "player transcript";
+  direction: ltr;
+  background: #12122e;
+  transition: grid-template-columns 0.3s ease;
 }
-.vplayer:fullscreen .vp-stage, .vplayer.pseudo-fs .vp-stage {
-  flex: none;
-  aspect-ratio: auto;
+.vplayer:fullscreen video-player, .vplayer.pseudo-fs video-player {
+  grid-area: player;
   min-height: 0;
-  height: calc(100% - 52px - 22vh);
+  min-width: 0;
+  display: flex;
+  direction: rtl;
 }
-.vplayer:fullscreen .vp-controls, .vplayer.pseudo-fs .vp-controls { flex: none; }
-.vplayer:fullscreen .vp-transcript, .vplayer.pseudo-fs .vp-transcript { max-height: 22vh; flex: none; }
-.vplayer:fullscreen .vp-sub, .vplayer.pseudo-fs .vp-sub { font-size: clamp(18px, 3.2vw, 34px); }
+.vplayer:fullscreen video-skin, .vplayer.pseudo-fs video-skin {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  aspect-ratio: auto;
+  height: 100%;
+}
+.vplayer:fullscreen .vp-transcript, .vplayer.pseudo-fs .vp-transcript {
+  grid-area: transcript;
+  direction: rtl;
+  max-height: none;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 0 10px;
+  border-top: none;
+  border-left: 1px solid rgba(167, 139, 250, 0.16);
+  transition: opacity 0.25s ease;
+}
+.vplayer:fullscreen .vp-tr-head, .vplayer.pseudo-fs .vp-tr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 12px;
+  background: #1a1a3e;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.16);
+}
+/* Panel hidden (or no transcript at all): the right column collapses to
+   nothing and the video takes the full width. */
+.vplayer:fullscreen.tr-hidden, .vplayer.pseudo-fs.tr-hidden,
+.vplayer:fullscreen.no-cues, .vplayer.pseudo-fs.no-cues {
+  grid-template-columns: minmax(0, 1fr) 0;
+}
+.vplayer:fullscreen.tr-hidden .vp-transcript, .vplayer.pseudo-fs.tr-hidden .vp-transcript { opacity: 0; }
 
 /* pseudo-fullscreen: same layout as real fullscreen, for browsers that
    refuse the Fullscreen API (headless/automated ones) */
@@ -291,4 +279,71 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
+}
+
+/* Narrow screens */
+@media (max-width: 700px) {
+  .vplayer .vp-transcript { max-height: 150px; }
+  .vplayer .vp-tr-list button { font-size: 15px; line-height: 1.9; }
+
+  /* Fullscreen on a phone: a 320px side panel would leave almost no
+     video, so the transcript becomes a BOTTOM SHEET instead. Peek shows
+     only the grip + header; .sheet-open expands it to ~55% with the cue
+     list; .sheet-hidden slides it off-screen. The scrim (tap to dismiss)
+     appears only while the sheet is open. */
+  .vplayer:fullscreen, .vplayer.pseudo-fs {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "player";
+  }
+  .vplayer:fullscreen.tr-hidden, .vplayer.pseudo-fs.tr-hidden,
+  .vplayer:fullscreen.no-cues, .vplayer.pseudo-fs.no-cues {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vplayer:fullscreen .vp-transcript, .vplayer.pseudo-fs .vp-transcript {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    max-height: 55%;
+    overflow: hidden;
+    padding: 0 0 8px;
+    border-top: 1px solid rgba(167, 139, 250, 0.3);
+    border-left: none;
+    box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.55);
+    transform: translateY(0);
+    transition: transform 0.3s ease;
+  }
+  .vplayer:fullscreen .vp-tr-grip, .vplayer.pseudo-fs .vp-tr-grip {
+    display: block;
+    flex: none;
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(245, 240, 230, 0.35);
+    margin: 8px auto 2px;
+  }
+  .vplayer:fullscreen .vp-tr-head, .vplayer.pseudo-fs .vp-tr-head {
+    position: static;
+    flex: none;
+  }
+  .vplayer:fullscreen .vp-tr-list, .vplayer.pseudo-fs .vp-tr-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  /* Peek (default): only the grip + header show; the list is collapsed. */
+  .vplayer:fullscreen:not(.sheet-open):not(.sheet-hidden) .vp-tr-list,
+  .vplayer.pseudo-fs:not(.sheet-open):not(.sheet-hidden) .vp-tr-list {
+    display: none;
+  }
+  /* Hidden: the sheet slides off-screen. */
+  .vplayer:fullscreen.sheet-hidden .vp-transcript, .vplayer.pseudo-fs.sheet-hidden .vp-transcript {
+    transform: translateY(105%);
+  }
+  .vplayer:fullscreen.sheet-open .vp-scrim, .vplayer.pseudo-fs.sheet-open .vp-scrim {
+    display: block;
+  }
 }
