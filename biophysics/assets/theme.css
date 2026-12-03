@@ -150,6 +150,12 @@ html, body {
 .bio-photo { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; flex: none;
   border: 2px solid var(--violet); box-shadow: 0 0 18px color-mix(in srgb, var(--violet) 40%, transparent); background: var(--bg2); }
 .bio-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Bio-modal links (the modal sits outside .reveal, so the deck's
+   .reveal a rule never reaches it): thinker names and photos link to
+   their key article / reference page, in the deck's gold accent. */
+.bio-photo-link { display: block; flex: none; }
+.bio-modal a { color: var(--gold); }
+.bio-modal a:hover { color: var(--gold-soft); }
 .bio-mono {
   width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, var(--teal-bright), var(--violet-deep)); color: #04211d;
@@ -415,6 +421,10 @@ html.mobile-stack #slide-count { display: none; }
   object-fit: contain;
   object-position: center;
 }
+/* Paper first pages are links to the article: the <a> must not disturb
+   the flex layout of .slide-img, so it contributes nothing to layout
+   and the image renders exactly as before (no border, no underline). */
+.slide-img.paper a { display: contents; }
 
 /* Cover hero: Note 2's first image. Same treatment: no frame, shown
    whole, in its own shape, up to 340 px tall. */
