@@ -1,0 +1,9 @@
+WEBVTT
+
+NOTE
+Dinani has Persian audio and no subtitles, so there is no caption
+track. This metadata track exists only so the <video> element is
+structurally identical to the subtitled players (which all carry a
+<track> child): the skin initialises the same way, while no CC button
+and no transcript are produced — player.js only counts
+subtitles/captions tracks as "has cues".

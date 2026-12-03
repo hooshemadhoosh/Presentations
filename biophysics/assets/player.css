@@ -47,8 +47,26 @@
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
+  /* Floor so the skin can never collapse to ~0 height: the Dinani
+     player (no <track>) rendered ~0px tall live even though
+     aspect-ratio says 600x337.5 — the <video> has no intrinsic
+     dimensions until its metadata loads, and with no track nothing
+     forces the skin to a height. 180px is below the correct height
+     everywhere (337.5px desktop, ~219px on a 390px phone), so it only
+     ever acts as a collapse floor, never as the height itself. */
+  min-height: 180px;
   font-family: 'Arad', Tahoma, sans-serif;
   background: #000;
+}
+/* Desktop deck: the compact player is always 600px wide (Reveal
+   scales the 1280px slide), so the 16:9 skin is 337.5px tall. State
+   that floor explicitly — it is the exact height aspect-ratio should
+   produce, so it changes nothing when aspect-ratio works and
+   guarantees the 600x337.5 box when it does not (Dinani). Placed
+   before the fullscreen rules below so that fullscreen's min-height:0
+   (same specificity, later in the file) still wins there. */
+@media (min-width: 701px) {
+  .vplayer.compact video-skin { min-height: 337.5px; }
 }
 .vplayer video-skin video {
   display: block;
@@ -80,10 +98,25 @@
 }
 .vplayer.has-played .vp-poster-title { display: none; }
 
-/* Subtitles (native <track>): small and pinned to the bottom zone by the
-   browser + the skin's --media-caption-track-y lift (the skin raises the
-   track above the control bar while the bar is visible). No dark pill
-   behind the words — only the strong outline. */
+/* Subtitles (native <track>): small and pinned to the bottom zone.
+   The skin translates the text-track container by
+   --media-caption-track-y, but that variable was never assigned
+   anywhere (it appeared only in a comment), so the lift stayed at the
+   skin's own ~27px default — less than the 57px control bar, and the
+   bottom cue line ran behind the bar. The MutationObserver that was
+   supposed to set -88px inline on the <video> never took effect in a
+   real browser. So the variable is assigned here, by a CSS rule that
+   targets the state the skin itself adds: the skin sets
+   data-controls-visible on <media-container> while the bar is shown
+   (videojs.js: media-container update() applies
+   {controlsVisible:"data-controls-visible"}), and the <video> is
+   slotted into that container, so a document rule can match it in the
+   flat tree — the skin's own document rule already relies on the same
+   flat-tree match (media-container video::...). -88px clears the
+   57px bar in normal and fullscreen view with a visible gap; when the
+   bar hides, the attribute is gone and the skin's default returns.
+   No dark pill behind the words — only the strong outline. */
+.vplayer media-container[data-controls-visible] video { --media-caption-track-y: -88px; }
 .vplayer video::cue {
   font-family: 'Arad', Tahoma, sans-serif;
   font-size: clamp(12px, 1.5vw, 16px);
@@ -216,7 +249,11 @@
    player takes the left; the skin's own control bar sits at the bottom
    of the video area. direction: ltr on the grid so the first column is
    physically on the left (the player itself is rtl); the player and the
-   transcript each get their own direction back. */
+   transcript each get their own direction back.
+   (DOM-verified: the panel's computed width IS 320 CSS px — the
+   earlier "519-520px" was screen pixels on a 1919px viewport with the
+   Reveal slide scaled x1.357, i.e. 320 x 1.357 = 434 screen px. The
+   grid minmax(0,1fr) 320px is correct; do not rework it.) */
 .vplayer:fullscreen, .vplayer.pseudo-fs {
   border-radius: 0;
   border: none;

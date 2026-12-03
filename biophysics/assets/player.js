@@ -81,7 +81,11 @@
     var trackEl = video.querySelector('track');
     var vttUrl = root.getAttribute('data-vtt') || (trackEl ? trackEl.getAttribute('src') : '') || '';
     var transcriptEl = root.querySelector('.vp-transcript');
-    var hasCues = !!trackEl;
+    // Only a subtitles/captions track counts as "has cues". Dinani
+    // carries a kind="metadata" track (see index.html) purely so its
+    // <video> is structurally identical to the subtitled players — it
+    // must NOT produce a transcript or a CC button.
+    var hasCues = !!trackEl && (trackEl.kind === 'subtitles' || trackEl.kind === 'captions');
     root.tabIndex = 0;
 
     // ---------------- transcript ----------------
@@ -361,36 +365,40 @@
           }
           return HTMLElement.prototype.requestFullscreen.apply(container, arguments);
         };
-        // (2) Keep the captions above the control bar. The skin lifts the
-        // text track only -56px while controls are visible, but the bar is
-        // taller, so the bottom cue line runs behind it. Watch
-        // data-controls-visible and set an inline --media-caption-track-y
-        // on the <video> (-88px) while controls are shown; remove it when
-        // they hide (the skin's -12px default returns). An inline custom
-        // property on the video beats the skin's inherited value.
-        var syncCaptionLift = function () {
-          if (container.hasAttribute('data-controls-visible')) {
-            video.style.setProperty('--media-caption-track-y', '-88px');
-          } else {
-            video.style.removeProperty('--media-caption-track-y');
-          }
-        };
-        if (window.MutationObserver) {
-          var capMo = new MutationObserver(function () { syncCaptionLift(); });
-          capMo.observe(container, { attributes: true, attributeFilter: ['data-controls-visible'] });
-        }
-        syncCaptionLift();
+        // (2) Captions above the control bar: assigned in player.css, not
+        // here. The skin translates the text-track container by
+        // --media-caption-track-y, but that variable was never assigned
+        // anywhere, so the lift stayed at the skin's own ~27px default —
+        // less than the 57px bar. The MutationObserver that used to set
+        // -88px inline on the <video> never took effect in a real
+        // browser (its wiring looks right in source — right element,
+        // right attribute — so the failure is not determinable
+        // statically). The CSS rule
+        // .vplayer media-container[data-controls-visible] video
+        // assigns -88px whenever the skin itself marks controls visible,
+        // with no JS timing involved. (Do NOT re-add the observer and do
+        // NOT add a transform on the text-track container: either would
+        // double the lift.)
       }
       // (3) Exact speed menu: 0.5 0.75 1 1.25 1.5 2.
       var rateGroup = shadow.querySelector('media-playback-rate-radio-group');
       if (rateGroup) rateGroup.setAttribute('rates', SPEEDS);
-      // (4) Speed menu height: the skin caps the settings menu at 224px,
-      // so the 2x entry scrolls out of view. Raise the cap so all six
-      // rates are visible without scrolling. (The menu is only as tall as
-      // its content, ~260px, which fits the compact player and fullscreen.)
+      // (4) Speed menu height: the menu's visible height is ~223px but
+      // its content is ~236px (header ~35px + 6 items x ~33.5px), so 2x
+      // is cut off by ~13px. The height is JS-set by the skin's
+      // popover via --media-menu-height /
+      // --media-menu-available-height, and the popup is capped at
+      // min(available, 56*spacing) = 224px — that is the binding
+      // constraint, not the menu content (the previous fix only raised
+      // the content's max-height, which is why it did nothing: the
+      // content cannot exceed the popup's JS-set height). So raise the
+      // variables the popover reads (260px > 236px content, with room
+      // to spare) and the popup/content caps. The !important beats the
+      // popover's inline variable assignment.
       try {
         var menuStyle = document.createElement('style');
-        menuStyle.textContent = 'media-menu-content:not([data-submenu]){max-height:340px !important;}';
+        menuStyle.textContent = '.media-menu-popup{--media-menu-height:260px !important;--media-menu-available-height:260px !important;max-height:340px !important;}' +
+          '.media-menu-content{max-height:340px !important;}';
         shadow.appendChild(menuStyle);
       } catch (e) { /* leave the skin's menu cap */ }
       // (5) No subtitles: hide the skin's CC button too (the transcript
@@ -445,7 +453,9 @@
       } else if (k === 'm' || k === 'M') {
         video.muted = !video.muted;
       } else if (k === 'c' || k === 'C') {
-        if (trackEl && trackEl.track) {
+        // Only a subtitles/captions track toggles (Dinani's metadata
+        // track must never be touched by the captions key).
+        if (hasCues && trackEl && trackEl.track) {
           var tr = trackEl.track;
           tr.mode = (tr.mode === 'showing') ? 'disabled' : 'showing';
         }
@@ -498,4 +508,35 @@
   }
 
   document.querySelectorAll('.vplayer').forEach(initPlayer);
+
+  // ---------------- close player overlays on slide change ----------------
+  // The settings/speed menu is a popover inside the skin's shadow DOM;
+  // it stayed floating over the next slide after navigating away. Close
+  // every open media-menu (and reset the mobile bottom sheet) whenever
+  // the slide changes. The desktop transcript panel needs no reset: it
+  // lives inside .vplayer, so it is hidden with its slide.
+  function closeAllPlayerOverlays() {
+    document.querySelectorAll('.vplayer').forEach(function (root) {
+      var skin = root.querySelector('video-skin');
+      if (skin && skin.shadowRoot) {
+        skin.shadowRoot.querySelectorAll('media-menu').forEach(function (m) {
+          try {
+            if (typeof m.close === 'function') m.close();
+            else if ('open' in m) m.open = false;
+          } catch (e) { /* leave the menu as is */ }
+          // Belt and braces: drop the open attribute so the popup hides
+          // even if the close call above did not take.
+          if (m.hasAttribute && m.hasAttribute('data-open')) m.removeAttribute('data-open');
+        });
+      }
+      root.classList.remove('sheet-open', 'sheet-hidden');
+    });
+  }
+  // Reveal is loaded before this script (see index.html), and .on() may
+  // be called before Reveal.initialize() — the listener fires on every
+  // later slide change. (On a stacked phone layout Reveal never starts,
+  // so there is no slide change to close for.)
+  if (window.Reveal && typeof Reveal.on === 'function') {
+    Reveal.on('slidechanged', closeAllPlayerOverlays);
+  }
 })();
