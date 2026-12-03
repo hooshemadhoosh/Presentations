@@ -187,14 +187,27 @@
     function isFS() {
       return document.fullscreenElement === root || root.classList.contains('pseudo-fs');
     }
+    // The skin's fullscreen button (found once the skin is ready). The
+    // skin's own isFullscreen stays false — it checks the container, but
+    // .vplayer is the fullscreen element — so the button's enter/exit icon
+    // would otherwise never switch. Sync its data-fullscreen attribute
+    // from the real state (isFS()).
+    var fsBtn = null;
+    function syncFsButton() {
+      if (!fsBtn) return;
+      if (isFS()) fsBtn.setAttribute('data-fullscreen', '');
+      else fsBtn.removeAttribute('data-fullscreen');
+    }
     function enterPseudoFS() {
       root.classList.add('pseudo-fs');
+      syncFsButton();
     }
     function toggleFS() {
       if (document.fullscreenElement === root) { fsToken++; document.exitFullscreen(); return; }
       if (root.classList.contains('pseudo-fs')) {
         fsToken++;
         root.classList.remove('pseudo-fs');
+        syncFsButton();
         return;
       }
       var token = ++fsToken;
@@ -216,7 +229,38 @@
     document.addEventListener('fullscreenchange', function () {
       // A real fullscreen exit invalidates any pending silent-failure check.
       if (document.fullscreenElement !== root) fsToken++;
+      syncFsButton();
     });
+    // The skin's fullscreen button decides its state from the container,
+    // but .vplayer is the fullscreen element, so the skin's toggle never
+    // exits. Intercept the button's click (capture phase, before the
+    // skin's own handler) while fullscreen and exit ourselves; when not
+    // fullscreen, let the click through so the skin enters fullscreen
+    // (via the container.requestFullscreen redirect below).
+    // (No Persian text on any button — icons/shapes only; this only
+    // changes behaviour, not labels.)
+    root.addEventListener('click', function (e) {
+      var path = (e.composedPath && e.composedPath()) || [];
+      var onFsBtn = false;
+      for (var i = 0; i < path.length; i++) {
+        var n = path[i];
+        if (n && n.tagName === 'MEDIA-FULLSCREEN-BUTTON') { onFsBtn = true; break; }
+      }
+      if (!onFsBtn) return;
+      if (document.fullscreenElement === root) {
+        e.preventDefault();
+        e.stopPropagation();
+        fsToken++;
+        document.exitFullscreen();
+      } else if (root.classList.contains('pseudo-fs')) {
+        e.preventDefault();
+        e.stopPropagation();
+        fsToken++;
+        root.classList.remove('pseudo-fs');
+        syncFsButton();
+      }
+      // Not fullscreen: let the click through (the skin enters fullscreen).
+    }, true);
 
     // ---------------- transcript panel / mobile sheet ----------------
     // The toggle is an icon (list glyph), never the word «متن». It floats
@@ -317,26 +361,48 @@
           }
           return HTMLElement.prototype.requestFullscreen.apply(container, arguments);
         };
-        // (2) Video.js decides it is fullscreen by checking
-        // container.matches(':fullscreen') — but :fullscreen only matches
-        // the fullscreen element itself, and that is now .vplayer, not the
-        // container. Without this the fullscreen button would never toggle
-        // back to "exit". Report the truth for this one selector only.
-        var origMatches = container.matches.bind(container);
-        container.matches = function (selector) {
-          if (selector === ':fullscreen' && document.fullscreenElement === root) return true;
-          return origMatches(selector);
+        // (2) Keep the captions above the control bar. The skin lifts the
+        // text track only -56px while controls are visible, but the bar is
+        // taller, so the bottom cue line runs behind it. Watch
+        // data-controls-visible and set an inline --media-caption-track-y
+        // on the <video> (-88px) while controls are shown; remove it when
+        // they hide (the skin's -12px default returns). An inline custom
+        // property on the video beats the skin's inherited value.
+        var syncCaptionLift = function () {
+          if (container.hasAttribute('data-controls-visible')) {
+            video.style.setProperty('--media-caption-track-y', '-88px');
+          } else {
+            video.style.removeProperty('--media-caption-track-y');
+          }
         };
+        if (window.MutationObserver) {
+          var capMo = new MutationObserver(function () { syncCaptionLift(); });
+          capMo.observe(container, { attributes: true, attributeFilter: ['data-controls-visible'] });
+        }
+        syncCaptionLift();
       }
       // (3) Exact speed menu: 0.5 0.75 1 1.25 1.5 2.
       var rateGroup = shadow.querySelector('media-playback-rate-radio-group');
       if (rateGroup) rateGroup.setAttribute('rates', SPEEDS);
-      // (4) No subtitles: hide the skin's CC button too (the transcript
+      // (4) Speed menu height: the skin caps the settings menu at 224px,
+      // so the 2x entry scrolls out of view. Raise the cap so all six
+      // rates are visible without scrolling. (The menu is only as tall as
+      // its content, ~260px, which fits the compact player and fullscreen.)
+      try {
+        var menuStyle = document.createElement('style');
+        menuStyle.textContent = 'media-menu-content:not([data-submenu]){max-height:340px !important;}';
+        shadow.appendChild(menuStyle);
+      } catch (e) { /* leave the skin's menu cap */ }
+      // (5) No subtitles: hide the skin's CC button too (the transcript
       // and the toggle are already hidden above).
       if (!hasCues) {
         var ccBtn = shadow.querySelector('media-captions-button');
         if (ccBtn) ccBtn.style.display = 'none';
       }
+      // (6) Fullscreen button: remember it so the exit intercept and the
+      // icon sync can reach it.
+      fsBtn = shadow.querySelector('media-fullscreen-button');
+      syncFsButton();
     });
 
     // ---------------- keyboard ----------------
@@ -415,8 +481,20 @@
     setTimeout(function () {
       if (!window.customElements || !customElements.get('video-player')) {
         video.controls = true;
+        return;
+      }
+      // The skin upgraded but rendered no usable play button (this is what
+      // the Dinani slide showed: a lone play button that never responds).
+      // Native controls guarantee the video can still be played.
+      if (skinEl && skinEl.shadowRoot && !skinEl.shadowRoot.querySelector('media-play-button')) {
+        video.controls = true;
       }
     }, 5000);
+    // A video that fails to load at all (network/server) should show the
+    // browser's own error UI instead of a dead skin.
+    video.addEventListener('error', function () {
+      video.controls = true;
+    });
   }
 
   document.querySelectorAll('.vplayer').forEach(initPlayer);

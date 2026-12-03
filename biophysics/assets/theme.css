@@ -13,7 +13,7 @@
   --bg2: #1a1a3e;
   --teal: #008080;
   --teal-bright: #0d9488;
-  --teal-soft: #14b8a6;
+  --teal-soft: #0d9488;
   /* Turquoise (فیروزه‌ای) — the brightest teal: live accents, currents. */
   --turquoise: #14b8a6;
   --turquoise-soft: #2dd4bf;
@@ -210,7 +210,7 @@ html.mobile-stack #slide-count { display: none; }
      (experience) — with one glowing node of each colour at a corner,
      and a live current travelling along the top and bottom edges. */
   background:
-    radial-gradient(circle, #14b8a6 0 2.5px, rgba(13, 148, 136, 0.35) 2.5px 5px, transparent 6px),
+    radial-gradient(circle, #0d9488 0 2.5px, rgba(13, 148, 136, 0.35) 2.5px 5px, transparent 6px),
     radial-gradient(circle, #fbbf24 0 2.5px, rgba(251, 191, 36, 0.35) 2.5px 5px, transparent 6px),
     radial-gradient(circle, #a78bfa 0 2.5px, rgba(167, 139, 250, 0.35) 2.5px 5px, transparent 6px),
     radial-gradient(circle, #fb7185 0 2.5px, rgba(251, 113, 133, 0.35) 2.5px 5px, transparent 6px),
