@@ -3,9 +3,9 @@
 // Ten palettes, all based on teal #008080. Applying a palette sets the
 // theme CSS variables on :root (documentElement), so the whole deck
 // re-themes live — no reload, no content change. The choice persists in
-// localStorage; until the user picks one, the deck keeps its default
-// theme (Indigo Night, the :root stylesheet). The background graph
-// (net.js) follows the active palette via window.__bgNet.setPalette().
+// localStorage; until the user picks one, the deck uses the default
+// palette, Dark Luxury (تیرهٔ لوکس). The background graph (net.js)
+// follows the active palette via window.__bgNet.setPalette().
 (function () {
   'use strict';
 
@@ -67,14 +67,12 @@
       accent: '#2dd4bf', accent2: '#fbbf24', border: '#1f4d4d' }
   ];
 
-  /* The default theme (Indigo Night) lives in the :root stylesheet.
-     Restoring it means removing the inline variables below, and giving
-     the graph back its original colours (the same values net.js seeds). */
-  var DEFAULT_GRAPH = {
-    nodes: ['13,148,136', '167,139,250', '251,191,36', '251,113,133'],
-    pulse: '251,191,36',
-    edge: '168,168,200'
-  };
+  /* The default palette is Dark Luxury (تیرهٔ لوکس): what loads when
+     no choice is saved. There is no separate Indigo Night option any
+     more — the panel lists the ten palettes, and the luxury row carries
+     a «پیش‌فرض» badge. A saved choice in localStorage still wins over
+     the default. */
+  var DEFAULT_ID = 'luxury';
 
   /* ---------------- derive the full theme-variable set ----------------
      The theme's variables have fixed meanings (theme.css header):
@@ -114,18 +112,20 @@
      Node pool: the teal anchor (35%), the primary accent (25%), the
      second highlight (25%), the third highlight or the accent again
      (15%) — the same weights net.js seeds with. The pulse tail is the
-     primary accent; edges stay neutral (light grey on white, lavender
-     on dark) so the coloured nodes carry the story. */
+     primary accent; the pulse tip is the text colour (so the meteor
+     stays visible on light palettes too); edges stay neutral (light
+     grey on white, lavender on dark) so the coloured nodes carry the
+     story. */
   function graphColors(p) {
     return {
       nodes: [rgbTriplet(TEAL), rgbTriplet(p.accent), rgbTriplet(p.accent2),
               rgbTriplet(p.accent3 || p.accent)],
       pulse: rgbTriplet(p.accent),
+      tip: rgbTriplet(p.text),
       edge: p.light ? '100,116,139' : '168,168,200'
     };
   }
 
-  var THEME_VAR_NAMES = Object.keys(themeVars(PALETTES[0]));
   var rootEl = document.documentElement;
 
   function findPalette(id) {
@@ -136,20 +136,13 @@
   }
 
   /* ---------------- apply ---------------- */
-  var currentId = 'default';
+  var currentId = DEFAULT_ID;
   function applyPalette(id) {
-    var p = (id === 'default') ? null : findPalette(id);
-    if (id !== 'default' && !p) { id = 'default'; p = null; }
-    if (p) {
-      var vars = themeVars(p);
-      Object.keys(vars).forEach(function (name) { rootEl.style.setProperty(name, vars[name]); });
-      if (window.__bgNet) window.__bgNet.setPalette(graphColors(p));
-    } else {
-      // Back to Indigo Night: drop the inline variables so the :root
-      // stylesheet values take over again, and restore the graph.
-      THEME_VAR_NAMES.forEach(function (name) { rootEl.style.removeProperty(name); });
-      if (window.__bgNet) window.__bgNet.setPalette(DEFAULT_GRAPH);
-    }
+    var p = findPalette(id);
+    if (!p) { id = DEFAULT_ID; p = findPalette(DEFAULT_ID); }
+    var vars = themeVars(p);
+    Object.keys(vars).forEach(function (name) { rootEl.style.setProperty(name, vars[name]); });
+    if (window.__bgNet) window.__bgNet.setPalette(graphColors(p));
     currentId = id;
     try { localStorage.setItem(STORAGE_KEY, id); } catch (e) { /* private mode */ }
     markActiveRow();
@@ -161,7 +154,7 @@
   function swatchStyle(bg, accent) {
     return 'background: linear-gradient(135deg, ' + bg + ' 55%, ' + accent + ' 55%);';
   }
-  function makeRow(id, name, tag, themeWord, bg, accent) {
+  function makeRow(id, name, tag, themeWord, bg, accent, badge) {
     var row = document.createElement('button');
     row.type = 'button';
     row.className = 'palette-row';
@@ -175,6 +168,7 @@
         '<span class="palette-name">' + name + '</span>' +
         '<span class="palette-tag">' + tag + ' • ' + themeWord + '</span>' +
       '</span>' +
+      (badge ? '<span class="palette-badge">' + badge + '</span>' : '') +
       '<span class="palette-check" aria-hidden="true">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>' +
       '</span>';
@@ -183,14 +177,14 @@
   }
   function buildPanel() {
     if (!panel) return;
-    // First row: the default theme (Indigo Night).
-    panel.appendChild(makeRow('default', 'پیش‌فرض', 'Indigo Night', 'تیره', '#12122e', '#fbbf24'));
+    // The ten palettes only — no separate Indigo Night row. The
+    // default palette (Dark Luxury) carries a «پیش‌فرض» badge.
     PALETTES.forEach(function (p) {
-      var row = makeRow(p.id, p.name, p.tag, p.light ? 'روشن' : 'تیره', p.bg, p.accent);
+      var row = makeRow(p.id, p.name, p.tag, p.light ? 'روشن' : 'تیره', p.bg, p.accent,
+        p.id === DEFAULT_ID ? 'پیش‌فرض' : '');
       rows[p.id] = row;
       panel.appendChild(row);
     });
-    rows['default'] = panel.querySelector('[data-palette="default"]');
   }
   function markActiveRow() {
     Object.keys(rows).forEach(function (id) {
@@ -227,5 +221,5 @@
   /* ---------------- init: restore the saved palette ---------------- */
   var saved = null;
   try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) { /* private mode */ }
-  applyPalette(saved && (saved === 'default' || findPalette(saved)) ? saved : 'default');
+  applyPalette(saved && findPalette(saved) ? saved : DEFAULT_ID);
 })();

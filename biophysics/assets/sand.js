@@ -63,6 +63,23 @@
   resize();
 
   // ---- snapshot ---------------------------------------------------------
+  // The grains ARE the slide's text, so their colour is the text colour
+  // (--ink) at transition time — read from the computed style so it
+  // follows the active palette. On dark palettes --ink is cream/white
+  // (the old fixed #f5f0e6); on light palettes it is dark ink, so the
+  // sand stays visible against a white background. Never a fixed colour.
+  function varRgb(name, fallback) {
+    var v = '';
+    try { v = getComputedStyle(document.documentElement).getPropertyValue(name) || ''; } catch (e) {}
+    v = String(v).trim();
+    var m = /^#([0-9a-fA-F]{6})$/.exec(v);
+    if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
+    m = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(v);
+    if (m) return [+m[1], +m[2], +m[3]];
+    return fallback;
+  }
+  function inkRgb() { return varRgb('--ink', [245, 240, 230]); }
+
   // The old route (SVG foreignObject -> canvas) never worked in Chrome:
   // getImageData throws "tainted by cross-origin data", so every snapshot
   // failed and the transition fell back to a burst. Instead, sample the
@@ -85,13 +102,12 @@
         // the card's frame and background are NOT sampled, so the card
         // itself never turns into sand — it simply hides with the slide
         // while its texts and elements break apart.
-        // Every visible character's rect, in the text colour.
+        // Every visible character's rect, in the text colour (--ink at
+        // snapshot time, so the grains follow the active palette).
+        var ink = inkRgb();
+        ctx.fillStyle = 'rgb(' + ink[0] + ',' + ink[1] + ',' + ink[2] + ')';
         var walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT, null);
         var node, count = 0;
-        ctx.fillStyle = '#f5f0e6'; // the deck's cream ink: the grains
-        // inherit the slide's own colours (cream text, teal headings,
-        // gold emphasis, violet h3, coral kickers), so the sand is the
-        // palette, not one colour.
         while ((node = walker.nextNode())) {
           var text = node.nodeValue;
           if (!text || !text.trim()) continue;
@@ -327,21 +343,26 @@
   }
 
   // Generic sand burst used when a snapshot fails, so a transition is
-  // never a plain cut: warm gold/white grains burst from the centre
-  // and fall away, with a mix of the palette's hues (teal, violet,
-  // coral) among them — the same colours as the slide's own sand.
-  var BURST_COLORS = [
-    [251, 191, 36], [251, 191, 36], [251, 191, 36], // gold (the core)
-    [245, 240, 230], [245, 240, 230],               // cream white
-    [45, 212, 191],                                 // teal
-    [167, 139, 250],                                // violet
-    [251, 113, 133]                                 // coral
-  ];
+  // never a plain cut: grains burst from the centre and fall away.
+  // Colours are built from the ACTIVE palette at burst time: the text
+  // colour (--ink) is the core (so the burst is always visible), plus
+  // the palette's accent hues (gold, teal, violet, coral).
+  function burstColors() {
+    var ink = inkRgb();
+    return [
+      varRgb('--gold', [251, 191, 36]), varRgb('--gold', [251, 191, 36]), varRgb('--gold', [251, 191, 36]),
+      ink, ink,
+      varRgb('--teal-bright', [45, 212, 191]),
+      varRgb('--violet', [167, 139, 250]),
+      varRgb('--coral', [251, 113, 133])
+    ];
+  }
   function burst() {
     var parts = [];
+    var colors = burstColors();
     for (var i = 0; i < 900; i++) {
       var a = Math.random() * Math.PI * 2, r = Math.random() * 60;
-      var col = BURST_COLORS[Math.floor(Math.random() * BURST_COLORS.length)];
+      var col = colors[Math.floor(Math.random() * colors.length)];
       parts.push({
         hx: W / 2, hy: H / 2,
         x: W / 2 + Math.cos(a) * r, y: H / 2 + Math.sin(a) * r,

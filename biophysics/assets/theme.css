@@ -118,6 +118,12 @@ html, body {
   background: linear-gradient(135deg, var(--teal-bright), var(--violet-deep));
   color: #04211d; font-weight: 800; font-size: 0.95em;
 }
+/* Arad on the bio modal too: it sits outside .reveal (so the
+   ".reveal, .reveal *" rule never reaches it) and inherits from body,
+   which has no Arad set — without this the opened card rendered in
+   the browser's default sans-serif. Same "no exceptions" approach as
+   the deck: Arad on every text, including the English name. */
+.bio-modal, .bio-modal * { font-family: 'Arad', Tahoma, sans-serif; }
 .bio-modal {
   position: fixed; inset: 0; z-index: 200; display: none;
   align-items: center; justify-content: center; padding: 24px;
@@ -779,6 +785,17 @@ html.mobile-stack .reveal .slides section .card li { font-size: 1em; }
 }
 .palette-check svg { width: 20px; height: 20px; }
 .palette-row[aria-checked="true"] .palette-check { opacity: 1; }
+/* «پیش‌فرض» badge on the default palette's row (Dark Luxury). */
+.palette-badge {
+  flex: none;
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.7;
+  color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
 @media (max-width: 700px) {
   .deck-toolbar { top: 10px; inset-inline-end: 10px; }
   .deck-toolbar button { width: 40px; height: 40px; }

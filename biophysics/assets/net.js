@@ -16,13 +16,18 @@
   var PULSE_MAX = 14;
   var mouse = { x: -9999, y: -9999 };
   var running = true, last = 0, spawnIn = 1200;
-  // Palette state: the node colours, pulse tail and edge colour for the
-  // ACTIVE palette (palette.js drives this via __bgNet.setPalette).
-  // Defaults are the deck's Indigo Night graph: teal 35%, violet 25%,
-  // gold 25%, coral 15%; a white-to-gold meteor; lavender-grey edges.
+  // Palette state: the node colours, pulse tail, pulse tip and edge
+  // colour for the ACTIVE palette (palette.js drives this via
+  // __bgNet.setPalette). Defaults are the deck's default palette
+  // (Dark Luxury): teal anchor, bright aqua accent, gold, aqua again;
+  // a bright tip (the text colour) with an aqua tail; lavender-grey
+  // edges. The tip is the text colour (--ink via palette.js) so the
+  // meteor stays visible on light palettes too — a fixed white tip
+  // would vanish against a white background.
   var PAL = {
-    nodes: ['13,148,136', '167,139,250', '251,191,36', '251,113,133'],
-    pulse: '251,191,36',
+    nodes: ['0,128,128', '45,212,191', '251,191,36', '45,212,191'],
+    pulse: '45,212,191',
+    tip: '255,255,255',
     edge: '168,168,200'
   };
   function pickNodeColor() {
@@ -43,11 +48,12 @@
     // Recolour the graph for the active palette (palette.js): reassigns
     // each node's colour from the new pool (positions and velocities
     // are kept, so the graph does not jump). Call with no argument (or
-    // null) to restore the default Indigo Night colours.
+    // null) to restore the default (Dark Luxury) colours.
     setPalette: function (p) {
-      if (!p) p = { nodes: ['13,148,136', '167,139,250', '251,191,36', '251,113,133'], pulse: '251,191,36', edge: '168,168,200' };
+      if (!p) p = { nodes: ['0,128,128', '45,212,191', '251,191,36', '45,212,191'], pulse: '45,212,191', tip: '255,255,255', edge: '168,168,200' };
       if (p.nodes && p.nodes.length === 4) PAL.nodes = p.nodes;
       if (p.pulse) PAL.pulse = p.pulse;
+      if (p.tip) PAL.tip = p.tip;
       if (p.edge) PAL.edge = p.edge;
       for (var i = 0; i < nodes.length; i++) nodes[i].c = pickNodeColor();
     }
@@ -123,7 +129,7 @@
     spawnIn -= dt;
     if (spawnIn <= 0 && pulses.length < PULSE_MAX && links.length) {
       var L = links[Math.floor(Math.random() * links.length)];
-      // Pulses are white-to-gold: a white core fading to a gold halo.
+      // Pulses are a bright tip fading to the accent tail.
       pulses.push({ a: L[0], b: L[1], p: 0, speed: 0.011 + Math.random() * 0.01 });
       spawnIn = 400 + Math.random() * 800;
     }
@@ -137,24 +143,25 @@
       var px = a.x + (b.x - a.x) * pu.p;
       var py = a.y + (b.y - a.y) * pu.p;
       var pa = Math.sin(pu.p * Math.PI) * 0.55;
-      // A METEOR, not an orb: a white tip with a gold tail streaming
-      // behind it, like the current travelling along the card's frame.
-      // The tail runs backwards along the edge the pulse came from.
+      // A METEOR, not an orb: a bright tip (the text colour) with the
+      // accent tail streaming behind it, like the current travelling
+      // along the card's frame. The tail runs backwards along the edge
+      // the pulse came from.
       var ex = b.x - a.x, ey = b.y - a.y;
       var el = Math.sqrt(ex * ex + ey * ey) || 1;
       var ux = ex / el, uy = ey / el;
       var TL = 30; // tail length in px
       var tx = px - ux * TL, ty = py - uy * TL;
       var g = ctx.createLinearGradient(px, py, tx, ty);
-      g.addColorStop(0, 'rgba(255,255,255,' + pa.toFixed(3) + ')');
+      g.addColorStop(0, 'rgba(' + PAL.tip + ',' + pa.toFixed(3) + ')');
       g.addColorStop(0.35, 'rgba(' + PAL.pulse + ',' + (pa * 0.85).toFixed(3) + ')');
       g.addColorStop(1, 'rgba(' + PAL.pulse + ',0)');
       ctx.strokeStyle = g;
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
-      // The white tip itself, a small bright dot.
-      ctx.fillStyle = 'rgba(255,255,255,' + pa.toFixed(3) + ')';
+      // The bright tip itself, a small dot.
+      ctx.fillStyle = 'rgba(' + PAL.tip + ',' + pa.toFixed(3) + ')';
       ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
     }
 

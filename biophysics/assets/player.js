@@ -95,8 +95,9 @@
     var trList = null;
     var trClose = null;
     if (transcriptEl) {
-      // Header (fullscreen side panel / mobile sheet only — CSS hides it
-      // in normal mode): a title and a close button (× shape, not text).
+      // Header (side panel — fullscreen, and normal view on desktop;
+      // CSS hides it where the transcript is a strip below the video):
+      // a title and a close button (× shape, not text).
       var trHead = el('div', 'vp-tr-head');
       trHead.appendChild(el('span', 'vp-tr-title', 'متن و زمان‌بندی'));
       trClose = el('button', 'vp-tr-close', ICONS.close);
@@ -144,8 +145,10 @@
     // declarations below; they are hoisted, and this only runs after
     // init, so calling them here is safe.)
     function transcriptVisible() {
-      if (!isFS()) return true; // normal mode: the transcript sits below the video and is always visible
+      // Normal view (desktop): the transcript is a side panel that the
+      // toggle can hide (tr-hidden) — do not scroll a hidden panel.
       if (root.classList.contains('tr-hidden')) return false;
+      if (!isFS()) return true; // normal mode, panel shown: always visible
       if (isMobile()) return root.classList.contains('sheet-open');
       return true;
     }
@@ -288,8 +291,9 @@
 
     // ---------------- transcript panel / mobile sheet ----------------
     // The toggle is an icon (list glyph), never the word «متن». It floats
-    // in the top corner and is only visible in fullscreen (CSS); in normal
-    // mode the transcript sits below the video and needs no toggle.
+    // in the top corner and is visible in fullscreen and in normal view
+    // on desktop (CSS), where the transcript is a side panel; hidden on
+    // narrow screens, where the transcript is a strip below the video.
     // (It cannot live inside the skin's control bar: the bar is inside
     // Video.js's shadow DOM, and forking the skin just for one button
     // would lose upstream fixes. The floating button is the equivalent.)
