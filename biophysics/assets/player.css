@@ -100,23 +100,25 @@
 
 /* Subtitles (native <track>): small and pinned to the bottom zone.
    The skin translates the text-track container by
-   --media-caption-track-y, but that variable was never assigned
-   anywhere (it appeared only in a comment), so the lift stayed at the
-   skin's own ~27px default — less than the 57px control bar, and the
-   bottom cue line ran behind the bar. The MutationObserver that was
-   supposed to set -88px inline on the <video> never took effect in a
-   real browser. So the variable is assigned here, by a CSS rule that
-   targets the state the skin itself adds: the skin sets
-   data-controls-visible on <media-container> while the bar is shown
-   (videojs.js: media-container update() applies
-   {controlsVisible:"data-controls-visible"}), and the <video> is
-   slotted into that container, so a document rule can match it in the
-   flat tree — the skin's own document rule already relies on the same
-   flat-tree match (media-container video::...). -88px clears the
-   57px bar in normal and fullscreen view with a visible gap; when the
-   bar hides, the attribute is gone and the skin's default returns.
+   --media-caption-track-y, and lifts it by -88px while the control
+   bar is shown — but that lift is assigned by the <style> player.js
+   injects into the skin's shadow root, NOT by a rule here. A document
+   rule cannot do it: <media-container> lives inside the skin's shadow
+   root, and document stylesheets cannot cross the shadow boundary to
+   match it (the round-3 rule
+   .vplayer media-container[data-controls-visible] video never
+   matched, so the lift stayed at the skin's ~27px default and the
+   bottom cue line ran behind the 57px bar). The injected style keys
+   off the same state the skin itself adds — media-container's
+   update() sets data-controls-visible on itself while the bar is
+   shown — and -88px clears the 57px bar in normal and fullscreen
+   view with a visible gap; when the bar hides, the attribute is gone
+   and the skin's default returns. (Why the skin's own lift does not
+   do the job is not fully determinable statically: its variable
+   chain resolves to ~0 in a real browser even though
+   --media-caption-controls-y is defined at -64px for preset=video;
+   the injected rule bypasses that chain with a concrete value.)
    No dark pill behind the words — only the strong outline. */
-.vplayer media-container[data-controls-visible] video { --media-caption-track-y: -88px; }
 .vplayer video::cue {
   font-family: 'Arad', Tahoma, sans-serif;
   font-size: clamp(12px, 1.5vw, 16px);

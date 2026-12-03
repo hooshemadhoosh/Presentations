@@ -365,42 +365,60 @@
           }
           return HTMLElement.prototype.requestFullscreen.apply(container, arguments);
         };
-        // (2) Captions above the control bar: assigned in player.css, not
-        // here. The skin translates the text-track container by
-        // --media-caption-track-y, but that variable was never assigned
-        // anywhere, so the lift stayed at the skin's own ~27px default —
-        // less than the 57px bar. The MutationObserver that used to set
-        // -88px inline on the <video> never took effect in a real
-        // browser (its wiring looks right in source — right element,
-        // right attribute — so the failure is not determinable
-        // statically). The CSS rule
-        // .vplayer media-container[data-controls-visible] video
-        // assigns -88px whenever the skin itself marks controls visible,
-        // with no JS timing involved. (Do NOT re-add the observer and do
-        // NOT add a transform on the text-track container: either would
-        // double the lift.)
+        // (2) Captions above the control bar: assigned by the <style>
+        // injected into this shadow root in (4) below, not by a document
+        // rule and not by JS. The skin translates the text-track
+        // container by --media-caption-track-y, but its own
+        // controls-visible lift never takes effect (the variable it sets
+        // resolves to ~0 in a real browser — the bottom cue line sat
+        // ~27px above the video bottom, i.e. behind the 57px bar).
+        // A document rule cannot assign it either: <media-container>
+        // lives inside this shadow root, and document stylesheets
+        // cannot cross the shadow boundary to match it (that is why
+        // the round-3 player.css rule never matched). (Do NOT re-add
+        // the MutationObserver and do NOT add a transform on the
+        // text-track container: either would double the lift.)
       }
       // (3) Exact speed menu: 0.5 0.75 1 1.25 1.5 2.
       var rateGroup = shadow.querySelector('media-playback-rate-radio-group');
       if (rateGroup) rateGroup.setAttribute('rates', SPEEDS);
-      // (4) Speed menu height: the menu's visible height is ~223px but
-      // its content is ~236px (header ~35px + 6 items x ~33.5px), so 2x
-      // is cut off by ~13px. The height is JS-set by the skin's
-      // popover via --media-menu-height /
-      // --media-menu-available-height, and the popup is capped at
-      // min(available, 56*spacing) = 224px — that is the binding
-      // constraint, not the menu content (the previous fix only raised
-      // the content's max-height, which is why it did nothing: the
-      // content cannot exceed the popup's JS-set height). So raise the
-      // variables the popover reads (260px > 236px content, with room
-      // to spare) and the popup/content caps. The !important beats the
-      // popover's inline variable assignment.
+      // (4) Shadow-root fixes, injected as one <style> into the skin
+      // (a document stylesheet cannot reach inside the shadow root):
+      //  (a) Speed menu height: the menu's visible height is ~223px but
+      //  its content is ~236px (header ~35px + 6 items x ~33.5px), so 2x
+      //  is cut off by ~13px. The height is JS-set by the skin's
+      //  popover via --media-menu-height /
+      //  --media-menu-available-height, and the popup is capped at
+      //  min(available, 56*spacing) = 224px — that is the binding
+      //  constraint, not the menu content (the previous fix only raised
+      //  the content's max-height, which is why it did nothing: the
+      //  content cannot exceed the popup's JS-set height). So raise the
+      //  variables the popover reads (260px > 236px content, with room
+      //  to spare) and the popup/content caps. The !important beats the
+      //  popover's inline variable assignment.
+      //  (b) Captions above the control bar: assign
+      //  --media-caption-track-y:-88px whenever the skin itself marks
+      //  controls visible — media-container's update() sets
+      //  data-controls-visible on itself while the bar is shown
+      //  (videojs.js: Wr={controlsVisible:"data-controls-visible"}).
+      //  -88px clears the 57px bar in normal and fullscreen view with
+      //  a visible gap; when the bar hides, the attribute is gone and
+      //  the skin's default returns. The video rule is needed too:
+      //  the skin's own container-query rule sets the variable
+      //  directly on the video (default theme, width <42rem) at -56px,
+      //  and a directly-set value beats an inherited one — so without
+      //  it the lift would be -56px, not -88px, in normal view.
+      //  !important on both so the value wins the cascade
+      //  deterministically; it still uses the skin's own variable, so
+      //  the translate composes rather than being overridden.
       try {
-        var menuStyle = document.createElement('style');
-        menuStyle.textContent = '.media-menu-popup{--media-menu-height:260px !important;--media-menu-available-height:260px !important;max-height:340px !important;}' +
-          '.media-menu-content{max-height:340px !important;}';
-        shadow.appendChild(menuStyle);
-      } catch (e) { /* leave the skin's menu cap */ }
+        var skinFixStyle = document.createElement('style');
+        skinFixStyle.textContent = '.media-menu-popup{--media-menu-height:260px !important;--media-menu-available-height:260px !important;max-height:340px !important;}' +
+          '.media-menu-content{max-height:340px !important;}' +
+          'media-container[data-controls-visible]{--media-caption-track-y:-88px !important;}' +
+          'media-container[data-controls-visible] video{--media-caption-track-y:-88px !important;}';
+        shadow.appendChild(skinFixStyle);
+      } catch (e) { /* leave the skin's menu cap and caption lift */ }
       // (5) No subtitles: hide the skin's CC button too (the transcript
       // and the toggle are already hidden above).
       if (!hasCues) {
