@@ -15,12 +15,22 @@
   margin: 0 auto;
   position: relative;
   font-family: 'Arad', Tahoma, sans-serif;
-  /* Video.js 10 skin theme. These inherit into the skin's shadow DOM,
-     so the control bar, menus and popovers all follow the ACTIVE
-     palette: they are the deck's theme variables (theme.css /
-     palette.js), with the old indigo-night values as fallbacks. A
-     var() here resolves through the shadow boundary because the theme
-     variables are set on :root and inherit into the shadow DOM. */
+  /* Video.js 10 skin theme. These are set on .vplayer and inherit into
+     the skin's shadow DOM — but only --media-accent-color /
+     --media-accent-text-color actually flow through, because the skin
+     reads them via var(). The skin's own adopted stylesheet hardcodes
+     the rest on .media-skin inside the shadow root
+     (--media-background:#000, --media-backdrop:#000,
+     --media-controls:#00000059, --media-popover:#ffffff1a, ...), which
+     shadows the inherited values — that is why the control bar stayed
+     dark on light palettes. The chrome is therefore themed by the
+     <style> player.js injects into the shadow root (see the
+     skinFixStyle block there), which re-declares those variables on
+     .media-skin with var(--theme-var) references. The seek-fill colour
+     comes from --media-primary, i.e. --media-accent-color below.
+     (--media-slider-fill is NOT a colour: it is a registered
+     <percentage> property holding the fill position, so it must never
+     be assigned a colour here.) */
   --media-accent-color: var(--teal-bright, #0d9488);
   --media-primary: var(--teal-bright, #0d9488);
   --media-accent: var(--turquoise, #14b8a6);
@@ -34,7 +44,6 @@
   --media-popover-foreground: var(--ink, #f5f0e6);
   --media-muted-foreground: var(--muted, #a8a8c8);
   --media-border: color-mix(in srgb, var(--ink, #f5f0e6) 16%, transparent);
-  --media-slider-fill: var(--gold, #fbbf24);
   --media-ring: color-mix(in srgb, var(--gold, #fbbf24) 45%, transparent);
   --media-scrollbar-thumb-color: var(--teal-bright, #0d9488);
   --media-control-radius: 9px;

@@ -454,7 +454,44 @@
       try {
         var skinFixStyle = document.createElement('style');
         skinFixStyle.textContent = '.media-menu-popup{--media-menu-height:260px !important;--media-menu-available-height:260px !important;max-height:340px !important;}' +
-          '.media-menu-content{max-height:340px !important;}';
+          '.media-menu-content{max-height:340px !important;}' +
+          // Theme the skin's chrome (control bar, menus, slider) so it
+          // follows the ACTIVE palette. The skin's own adopted
+          // stylesheet hardcodes these on .media-skin inside the shadow
+          // root (--media-background:#000, --media-backdrop:#000,
+          // --media-controls:#00000059, --media-popover:#ffffff1a,
+          // --media-muted:#ffffff26, --media-foreground:#fff, ...), so
+          // the --media-* values set on .vplayer in player.css never
+          // reach the chrome: a declaration on .media-skin (the closest
+          // ancestor inside the shadow tree) shadows the inherited
+          // value. Only --media-accent-color / --media-accent-text-color
+          // flow through, because the skin reads them via var(). The
+          // dark bar the user sees on light palettes is the bottom
+          // gradient scrim, which the skin derives from
+          // --media-backdrop (#000). Re-declaring the variables here,
+          // on .media-skin inside the shadow root, wins (this <style>
+          // comes after the adopted sheets; !important makes it
+          // certain). The values are var(--theme-var) references, so
+          // they follow palette changes LIVE with no re-injection:
+          // palette.js sets --bg/--ink/... on :root and they inherit
+          // into the shadow tree. The video frame stays #000 and ::cue
+          // is untouched.
+          '.media-skin{' +
+          '--media-background:var(--bg) !important;' +
+          '--media-foreground:var(--ink) !important;' +
+          '--media-backdrop:var(--bg) !important;' +
+          '--media-controls:var(--bg2) !important;' +
+          '--media-controls-foreground:var(--ink) !important;' +
+          '--media-popover:var(--bg2) !important;' +
+          '--media-popover-foreground:var(--ink) !important;' +
+          '--media-muted:color-mix(in srgb, var(--ink) 18%, transparent) !important;' +
+          '--media-muted-foreground:var(--muted) !important;' +
+          '--media-border:color-mix(in srgb, var(--ink) 16%, transparent) !important;' +
+          '--media-ring:color-mix(in srgb, var(--gold) 45%, transparent) !important;' +
+          '--media-surface:var(--bg2) !important;' +
+          '--media-accent-color:var(--teal-bright) !important;' +
+          '--media-accent-text-color:var(--bg) !important;' +
+          '}';
         shadow.appendChild(skinFixStyle);
       } catch (e) { /* leave the skin's menu cap */ }
       // (5) No subtitles: hide the skin's CC button too (the transcript

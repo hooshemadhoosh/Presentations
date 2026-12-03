@@ -1,6 +1,6 @@
 // palette.js — palette switcher for the biophysics deck.
 //
-// Ten palettes, all based on teal #008080. Applying a palette sets the
+// Sixteen palettes, all based on teal #008080. Applying a palette sets the
 // theme CSS variables on :root (documentElement), so the whole deck
 // re-themes live — no reload, no content change. The choice persists in
 // localStorage; until the user picks one, the deck uses the default
@@ -29,11 +29,15 @@
   }
   function rgba(hex, alpha) { return 'rgba(' + rgbTriplet(hex) + ',' + alpha + ')'; }
 
-  /* ---------------- the ten palettes (exact colours) ----------------
+  /* ---------------- the sixteen palettes (exact colours) ----------------
      Each palette carries: bg (slide background), card (card surface),
      text (main text), muted (secondary text), accent (primary highlight),
      accent2 (second highlight), accent3 (optional third highlight),
-     border (card/section borders), light (true = white/paper theme). */
+     border (card/section borders), light (true = white/paper theme).
+     The last six extend the two palettes the user loved: 11–13 the Dark
+     Luxury family (anchor darkened to near-black + a bright luminous
+     accent + gold), 14–16 the Light Triadic family (triadic harmony —
+     three colours 120° apart — on a white background). */
   var PALETTES = [
     { id: 'mono', name: 'تک‌رنگ', tag: 'Monochromatic', light: false,
       bg: '#008080', card: '#006666', text: '#ffffff', muted: '#cfe8e8',
@@ -64,7 +68,25 @@
       accent: '#008080', accent2: '#d97706', accent3: '#7c3aed', border: '#e2e8f0' },
     { id: 'luxury', name: 'تیرهٔ لوکس', tag: 'Dark Luxury', light: false,
       bg: '#042f2e', card: '#0b3a3a', text: '#ffffff', muted: '#9fc5c5',
-      accent: '#2dd4bf', accent2: '#fbbf24', border: '#1f4d4d' }
+      accent: '#2dd4bf', accent2: '#fbbf24', border: '#1f4d4d' },
+    { id: 'dark-emerald', name: 'تیرهٔ زمردی', tag: 'Dark Emerald', light: false,
+      bg: '#052e16', card: '#0a3d22', text: '#ffffff', muted: '#a7c4b5',
+      accent: '#34d399', accent2: '#fbbf24', border: '#1a4d2e' },
+    { id: 'dark-sapphire', name: 'تیرهٔ یاقوتی', tag: 'Dark Sapphire', light: false,
+      bg: '#0f172a', card: '#1e293b', text: '#ffffff', muted: '#94a3b8',
+      accent: '#38bdf8', accent2: '#fbbf24', border: '#334155' },
+    { id: 'dark-plum', name: 'تیرهٔ ارغوانی', tag: 'Dark Plum', light: false,
+      bg: '#2a0a2e', card: '#3d1042', text: '#ffffff', muted: '#c4a5c9',
+      accent: '#e879f9', accent2: '#fbbf24', border: '#4d1a52' },
+    { id: 'light-spring-triadic', name: 'روشنِ سه‌گانهٔ بهاری', tag: 'Light Spring Triadic', light: true,
+      bg: '#ffffff', card: '#f8fafc', text: '#1f2937', muted: '#64748b',
+      accent: '#059669', accent2: '#d97706', accent3: '#7c3aed', border: '#e2e8f0' },
+    { id: 'light-ocean-triadic', name: 'روشنِ سه‌گانهٔ اقیانوسی', tag: 'Light Ocean Triadic', light: true,
+      bg: '#ffffff', card: '#f8fafc', text: '#1f2937', muted: '#64748b',
+      accent: '#0284c7', accent2: '#f59e0b', accent3: '#e11d48', border: '#e2e8f0' },
+    { id: 'light-warm-triadic', name: 'روشنِ سه‌گانهٔ گرم', tag: 'Light Warm Triadic', light: true,
+      bg: '#ffffff', card: '#f8fafc', text: '#1f2937', muted: '#64748b',
+      accent: '#008080', accent2: '#f43f5e', accent3: '#d97706', border: '#e2e8f0' }
   ];
 
   /* The default palette is Dark Luxury (تیرهٔ لوکس): what loads when
@@ -177,7 +199,7 @@
   }
   function buildPanel() {
     if (!panel) return;
-    // The ten palettes only — no separate Indigo Night row. The
+    // The sixteen palettes only — no separate Indigo Night row. The
     // default palette (Dark Luxury) carries a «پیش‌فرض» badge.
     PALETTES.forEach(function (p) {
       var row = makeRow(p.id, p.name, p.tag, p.light ? 'روشن' : 'تیره', p.bg, p.accent,
