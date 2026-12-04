@@ -397,17 +397,22 @@
     return cur && cur.querySelector('.fragment.visible');
   }
 
-  async function go(dir) {
+  // The shared sand transition from the current slide to another one.
+  // `navigate` performs the Reveal move (next / prev / slide(index));
+  // `dir` is +1/-1 and is used only for the debug line. go() and
+  // goToSlide() are thin wrappers that check their own guards
+  // (first/last slide, same slide, out of range) and then call this,
+  // so prev/next and arbitrary jumps run the exact same transition.
+  async function transitionTo(navigate, dir) {
     if (window.closeBioModal) window.closeBioModal();
     // On a phone Reveal never starts (deck.js skips it) — navigation
-    // there is stackedNav, so go() must never run without Reveal ready.
+    // there is stackedNav, so transitionTo() must never run without
+    // Reveal ready.
     if (!Reveal.isReady || !Reveal.isReady()) return;
     if (transitioning || reduced) {
-      if (dir > 0) Reveal.next(); else Reveal.prev();
+      navigate();
       return;
     }
-    if (dir > 0 && Reveal.isLastSlide()) return;
-    if (dir < 0 && Reveal.isFirstSlide()) return;
     transitioning = true;
     dbg('go ' + (dir > 0 ? 'next' : 'prev'));
     playBreezeSound(); // a user click/key started this, so audio may play
@@ -430,7 +435,7 @@
       // Change slide while the grains are the content (both slides stay
       // hidden), then snapshot the new slide so the swirl can morph the
       // grain count toward it.
-      if (dir > 0) Reveal.next(); else Reveal.prev();
+      navigate();
       var to = Reveal.getCurrentSlide();
       from.classList.remove('sand-hide');
       to.classList.add('sand-hide');
@@ -463,10 +468,40 @@
     } catch (e) {
       dbg('go EXCEPTION ' + e.message);
       clearSandHide();
-      try { if (dir > 0) Reveal.next(); else Reveal.prev(); } catch (e2) { /* ignore */ }
+      try { navigate(); } catch (e2) { /* ignore */ }
     }
     transitioning = false;
   }
+
+  async function go(dir) {
+    if (window.closeBioModal) window.closeBioModal();
+    if (!Reveal.isReady || !Reveal.isReady()) return;
+    if (dir > 0 && Reveal.isLastSlide()) return;
+    if (dir < 0 && Reveal.isFirstSlide()) return;
+    await transitionTo(function () { if (dir > 0) Reveal.next(); else Reveal.prev(); }, dir);
+  }
+
+  // Jump to an arbitrary slide index with the full sand transition.
+  // In stacked (phone) mode it scrolls to the section instead. Does
+  // nothing for the current slide or an out-of-range index, and never
+  // interrupts a transition already in progress.
+  function goToSlide(index) {
+    if (isStacked()) {
+      var secs = Array.prototype.slice.call(document.querySelectorAll('.reveal .slides section'));
+      var t = secs[index];
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (!Reveal.isReady || !Reveal.isReady()) return;
+    var total = Reveal.getTotalSlides();
+    if (index < 0 || index >= total) return;
+    var cur = Reveal.getIndices().h;
+    if (index === cur) return;
+    if (transitioning) return;
+    var dir = index > cur ? 1 : -1;
+    transitionTo(function () { Reveal.slide(index); }, dir);
+  }
+  window.__deckGoTo = goToSlide;
 
   function isStacked() {
     return document.documentElement.classList.contains('mobile-stack') ||
@@ -544,6 +579,22 @@
     else go(-1);
   }
 
+  // Mouse side buttons (X1 = back, X2 = forward): prev / next slide.
+  // preventDefault on both mousedown and mouseup stops the browser
+  // from treating them as history back/forward. Never navigate while
+  // a bio modal is open (same guard as onKey).
+  function onMouseSide(e) {
+    if (e.button !== 3 && e.button !== 4) return;
+    var bio = document.getElementById('bio-modal');
+    if (bio && bio.classList.contains('open')) return;
+    e.preventDefault();
+    if (isStacked()) stackedNav(e.button === 3 ? -1 : 1);
+    else go(e.button === 3 ? -1 : 1);
+  }
+  function onMouseSideUp(e) {
+    if (e.button === 3 || e.button === 4) e.preventDefault();
+  }
+
   function init() {
     // Controls work whether or not Reveal started: on a phone Reveal
     // never starts (deck.js skips it) and the nav buttons scroll the
@@ -554,6 +605,21 @@
     rev.addEventListener('touchstart', onTouchStart, { passive: true });
     rev.addEventListener('touchend', onTouchEnd, { passive: true });
     document.addEventListener('click', onControlClick, true);
+    document.addEventListener('mousedown', onMouseSide, true);
+    document.addEventListener('mouseup', onMouseSideUp, true);
+    // Table of contents: every TOC entry is a real link (#/N); route
+    // the click through the sand transition instead of the hash.
+    var tocList = document.querySelector('.toc ol');
+    if (tocList) tocList.addEventListener('click', function (e) {
+      var a = (e.target && e.target.closest) ? e.target.closest('a[href^="#/"]') : null;
+      if (!a) return;
+      e.preventDefault();
+      var idx = parseInt(a.getAttribute('href').slice(2), 10);
+      if (!isNaN(idx)) goToSlide(idx);
+    });
+    // Toolbar TOC button: jump back to the TOC slide (#/1).
+    var tocBtn = document.getElementById('toc-btn');
+    if (tocBtn) tocBtn.addEventListener('click', function () { goToSlide(1); });
     // Big labelled nav buttons (.deck-nav): sand transition on desktop,
     // smooth scroll to the neighbouring section in stacked phone mode.
     var btnPrev = document.getElementById('nav-prev');

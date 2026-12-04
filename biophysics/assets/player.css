@@ -447,16 +447,21 @@
      hidden/shown. (Fullscreen shows it via its own rule; same value.) */
   .vplayer:not(.no-cues) .vp-tr-toggle { display: inline-flex; }
   /* Panel hidden: the right column collapses to nothing and the video
-     expands to the full player width. The row must grow with it:
-     at 922px wide the 16:9 video is 518px tall, so the row becomes
-     518px — otherwise the fixed 337.5px row caps the video at 600px
-     wide (aspect-ratio) and it merely re-centres instead of growing.
-     The panel fades via opacity (composited, cheap; no grid
-     transition, which hung phones in fullscreen — see the fullscreen
-     comment). Scoped to normal view; fullscreen keeps its own
-     tr-hidden rules. */
+     expands to the full player width. v41 tried
+     grid-template-columns: minmax(0,1fr) 0 with a 518px row, but the
+     video stayed 600px wide and only re-centred: the 1fr track's
+     content-based size is the video-skin's intrinsic max-content
+     width, which the min-height:337.5px floor x aspect-ratio 16/9
+     pins at exactly 600px, so 1fr resolved to 600px, not 922px.
+     The row height was never the binding constraint — the column
+     was. Fix (v42): a DEFINITE 920px column (the full content width:
+     922px max-width minus 2px border), so the video is 920px wide
+     and 517.5px tall in the 518px row. The panel fades via opacity
+     (composited, cheap; no grid transition, which hung phones in
+     fullscreen — see the fullscreen comment). Scoped to normal
+     view; fullscreen keeps its own tr-hidden rules. */
   .vplayer:not(.no-cues):not(:fullscreen):not(.pseudo-fs).tr-hidden {
-    grid-template-columns: minmax(0, 1fr) 0;
+    grid-template-columns: 920px 0;
     grid-template-rows: 518px;
   }
   .vplayer:not(.no-cues):not(:fullscreen):not(.pseudo-fs).tr-hidden .vp-transcript { opacity: 0; }

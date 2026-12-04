@@ -521,6 +521,9 @@ html.mobile-stack #slide-count { display: none; }
   font-weight: 700;
 }
 .toc ol li small { color: var(--muted); }
+/* TOC entries are real links (#/N) but read as plain list text. */
+.toc ol li a { color: inherit; text-decoration: none; }
+.toc ol li a:hover { text-decoration: underline; }
 
 /* two verdicts */
 .verdicts {
@@ -704,6 +707,7 @@ html.mobile-stack .reveal .slides section .card li { font-size: 1em; }
   inset-inline-end: 14px; /* left in RTL */
   z-index: 60;
   display: flex;
+  flex-direction: column; /* palette button above, TOC button below */
   gap: 8px;
 }
 .deck-toolbar button {
@@ -728,7 +732,7 @@ html.mobile-stack .reveal .slides section .card li { font-size: 1em; }
 .deck-toolbar button svg { width: 22px; height: 22px; flex: none; }
 .palette-panel {
   position: fixed;
-  top: 66px;
+  top: 118px; /* below the two-button vertical toolbar (14 + 44 + 8 + 44 + 8) */
   inset-inline-end: 14px; /* left in RTL, under the button */
   z-index: 60;
   width: min(320px, calc(100vw - 28px));
@@ -809,5 +813,5 @@ html.mobile-stack .reveal .slides section .card li { font-size: 1em; }
 @media (max-width: 700px) {
   .deck-toolbar { top: 10px; inset-inline-end: 10px; }
   .deck-toolbar button { width: 40px; height: 40px; }
-  .palette-panel { top: 58px; inset-inline-end: 10px; }
+  .palette-panel { top: 106px; inset-inline-end: 10px; } /* below two 40px buttons (10 + 40 + 8 + 40 + 8) */
 }
