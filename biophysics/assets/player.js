@@ -152,6 +152,31 @@
       if (isMobile()) return root.classList.contains('sheet-open');
       return true;
     }
+    // Scroll ONLY the transcript's own scroll container (the side panel
+    // on desktop, the strip below the video on phones, the cue list in
+    // the fullscreen sheet) — never scrollIntoView(). scrollIntoView
+    // scrolls EVERY scrollable ancestor, including the PAGE: in stacked
+    // (phone) mode a playing video kept yanking the page back to its
+    // slide whenever the active cue changed, because the transcript
+    // panel was off-screen and scrollIntoView pulled it back into view.
+    // Adjusting the panel's scrollTop keeps the active cue visible
+    // inside the panel and leaves the page scroll alone (on desktop
+    // the video slide is always in view, so the behaviour is identical).
+    function scrollCueIntoView(btn) {
+      var el = btn;
+      while (el && el !== root) {
+        if (el.scrollHeight > el.clientHeight + 1) {
+          var pr = el.getBoundingClientRect();
+          var br = btn.getBoundingClientRect();
+          var top = el.scrollTop + (br.top - pr.top);
+          var bottom = top + br.height;
+          if (top < el.scrollTop) el.scrollTop = top;
+          else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
+          return;
+        }
+        el = el.parentElement;
+      }
+    }
     function updateActiveCue() {
       if (!cues.length) return;
       var t = video.currentTime;
@@ -162,7 +187,7 @@
       if (idx === currentCue) return;
       currentCue = idx;
       cueBtns.forEach(function (b, j) { b.classList.toggle('active', j === idx); });
-      if (idx >= 0 && cueBtns[idx] && transcriptVisible()) cueBtns[idx].scrollIntoView({ block: 'nearest' });
+      if (idx >= 0 && cueBtns[idx] && transcriptVisible()) scrollCueIntoView(cueBtns[idx]);
     }
 
     // Cues come from the native TextTrack (the same track that renders the
