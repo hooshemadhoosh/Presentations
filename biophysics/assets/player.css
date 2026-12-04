@@ -467,8 +467,23 @@
   .vplayer:not(.no-cues):not(:fullscreen):not(.pseudo-fs).tr-hidden .vp-transcript { opacity: 0; }
 }
 
+/* Stacked (?stack=1) at any width: let the player and its skin shrink
+   to the card width, so the 16:9 skin sizes from the available width
+   and can never force the card wider than the phone. (Desktop is
+   untouched: this only applies with the mobile-stack class.) */
+html.mobile-stack .vplayer { width: 100%; min-width: 0; }
+html.mobile-stack .vplayer video-player,
+html.mobile-stack .vplayer video-skin { min-width: 0; }
+
 /* Narrow screens */
 @media (max-width: 700px) {
+  /* The player is a plain block here — the desktop 600+320 grid and
+     the 337.5px skin floor are min-width:701px only, so nothing pins
+     the video at 600px wide. Same shrink guard as above, for the
+     natural narrow path. The 180px skin floor stays: it is only a
+     collapse guard, below the aspect-ratio height at phone widths. */
+  .vplayer { width: 100%; min-width: 0; }
+  .vplayer video-player, .vplayer video-skin { min-width: 0; }
   .vplayer .vp-transcript { max-height: 150px; }
   .vplayer .vp-tr-list button { font-size: 15px; line-height: 1.9; }
 

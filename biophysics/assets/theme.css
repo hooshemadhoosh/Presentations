@@ -646,6 +646,47 @@ html.mobile-stack .reveal .slide-number { display: none !important; }
 html.mobile-stack .reveal .slides section .card h2 { font-size: 1.4em; }
 html.mobile-stack .reveal .slides section .card p,
 html.mobile-stack .reveal .slides section .card li { font-size: 1em; }
+/* Mobile: pictures stack BELOW the text, never beside it. The desktop
+   .side/.side-wide row rules are NOT overridden by the stacked card
+   rule above (it only sets width/padding), so force the column here.
+   The image stays whole in its own natural shape, no frame, capped
+   so it never dominates the phone screen. */
+html.mobile-stack .reveal .slides section.side .card,
+html.mobile-stack .reveal .slides section.side-wide .card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+html.mobile-stack .reveal .slides section.side .card .side-text,
+html.mobile-stack .reveal .slides section.side-wide .card .side-text {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+html.mobile-stack .reveal .slides section.side .card .slide-img,
+html.mobile-stack .reveal .slides section.side .card .cover-hero,
+html.mobile-stack .reveal .slides section.side-wide .card .slide-img {
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  margin: 0.7em auto 0;
+}
+html.mobile-stack .reveal .slides section.side .card .slide-img img.main,
+html.mobile-stack .reveal .slides section.side .card .cover-hero img.main,
+html.mobile-stack .reveal .slides section.side-wide .card .slide-img img.main,
+html.mobile-stack .reveal .slides section .card .slide-img img.main {
+  max-width: 100%;
+  max-height: 320px;
+}
+/* Bigger TOC tap targets on phones. */
+html.mobile-stack .toc ol li a { display: inline-block; padding: 3px 8px; }
+/* Trailing space so the last slide's final lines can scroll clear of
+   the fixed bottom nav buttons (46px tall, 12px off the bottom). */
+html.mobile-stack .reveal .slides::after {
+  content: "";
+  display: block;
+  height: 72px;
+}
 
 /* The same stacked layout, driven by a CSS media query instead of the
    JS class — so the phone shows the slides even if deck.js fails to
@@ -692,6 +733,46 @@ html.mobile-stack .reveal .slides section .card li { font-size: 1em; }
   .reveal .slides section .card h2 { font-size: 1.4em; }
   .reveal .slides section .card p,
   .reveal .slides section .card li { font-size: 1em; }
+  /* Mobile: pictures stack BELOW the text, never beside it — same fix
+     as the mobile-stack block above, for the natural portrait path.
+     (Same specificity as the desktop .side rules, but later in the
+     file, so these win.) */
+  .reveal .slides section.side .card,
+  .reveal .slides section.side-wide .card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .reveal .slides section.side .card .side-text,
+  .reveal .slides section.side-wide .card .side-text {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .reveal .slides section.side .card .slide-img,
+  .reveal .slides section.side .card .cover-hero,
+  .reveal .slides section.side-wide .card .slide-img {
+    flex: none;
+    width: 100%;
+    max-width: 100%;
+    margin: 0.7em auto 0;
+  }
+  .reveal .slides section.side .card .slide-img img.main,
+  .reveal .slides section.side .card .cover-hero img.main,
+  .reveal .slides section.side-wide .card .slide-img img.main,
+  .reveal .slides section .card .slide-img img.main {
+    max-width: 100%;
+    max-height: 320px;
+  }
+  /* Bigger TOC tap targets on phones. */
+  .toc ol li a { display: inline-block; padding: 3px 8px; }
+  /* Trailing space so the last slide's final lines can scroll clear
+     of the fixed bottom nav buttons. */
+  .reveal .slides::after {
+    content: "";
+    display: block;
+    height: 72px;
+  }
 }
 
 /* Palette switcher (palette.js) — one small icon button in a top
