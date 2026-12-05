@@ -428,18 +428,24 @@ html.mobile-stack #slide-count { display: none; }
 
 /* IIT Table 1 figure on the axioms slide: a capped preview below the
    list (the lightbox opens it fullscreen for reading). The image is
-   shown whole, no frame, in its own shape. */
-.table-fig { margin: 0.7em 0 0; }
-.table-fig img { display: block; max-width: 100%; max-height: 240px; width: auto; height: auto; margin: 0 auto; cursor: zoom-in; }
-.table-fig figcaption { font-size: 0.72em; color: var(--muted); margin-top: 0.4em; text-align: right; line-height: 1.8; }
+   shown whole, no frame, in its own shape. v49: the preview cap is
+   150px (was 240px) — with Table 1 + Figure 3 + IIT 4.0 Figure 1 the
+   side-text column overflowed the 720px desktop slide (heading
+   clipped at the top, captions at the bottom). The lightbox is the
+   reading path, so the preview can be small; phones keep the 240px
+   preview (see the mobile-stack override below). */
+.table-fig { margin: 0.4em 0 0; }
+.table-fig img { display: block; max-width: 100%; max-height: 150px; width: auto; height: auto; margin: 0 auto; cursor: zoom-in; }
+.table-fig figcaption { font-size: 0.72em; color: var(--muted); margin-top: 0.3em; text-align: right; line-height: 1.6; }
 
 /* Two IIT figures (Fig 3, Tononi & Koch 2015; Fig 1, IIT 4.0) side by
    side below Table 1 (v48). Compact previews — the desktop slide is
    a fixed 720px, so the row is kept short and the lightbox opens
-   each figure fullscreen for reading. */
-.fig-row { display: flex; gap: 12px; margin: 0.7em 0 0; align-items: flex-start; }
+   each figure fullscreen for reading. v49: row preview cap 85px
+   (was 120px) for the same overflow reason as Table 1. */
+.fig-row { display: flex; gap: 12px; margin: 0.4em 0 0; align-items: flex-start; }
 .fig-row .table-fig { flex: 1 1 0; min-width: 0; margin: 0; }
-.fig-row .table-fig img { max-height: 120px; }
+.fig-row .table-fig img { max-height: 85px; }
 
 /* Image lightbox (IIT Table 1) — scoped to [data-lightbox] images only
    (assets/lightbox.js). Click/tap opens a fullscreen overlay; click the
@@ -643,6 +649,28 @@ html.mobile-stack .reveal { height: auto !important; overflow: visible; }
    Desktop keeps pinch-zoom (sand.js owns swipe there). */
 html.mobile-stack .reveal, html.mobile-stack .reveal .slides,
 html.mobile-stack .reveal-viewport { touch-action: pan-y; }
+/* Clicks (root cause, v49): reveal.css sets
+   .reveal .slides{pointer-events:none} and
+   .reveal .slides>section:not(.present){pointer-events:none}. In
+   stacked mode Reveal never runs, so NO section is .present and
+   EVERYTHING inside the slides (player buttons, lightbox images,
+   TOC links, bio chips) inherits pointer-events:none — clicks pass
+   through to .reveal and the skin never sees pointermove, so the
+   control bar auto-hides and never returns. Restore pointer events
+   in stacked mode. Desktop is untouched: Reveal marks the present
+   slide there, so the :not(.present) rule keeps working. */
+html.mobile-stack .reveal .slides,
+html.mobile-stack .reveal .slides > section { pointer-events: auto !important; }
+/* Stacked fullscreen (v49): reveal.css puts perspective:600px on
+   .slides and on sections. A non-none perspective makes an ancestor
+   a containing block for position:fixed descendants, so the
+   pseudo-fullscreen player (position:fixed; inset:0) was positioned
+   relative to its SECTION instead of the viewport — shifted down by
+   the section's scroll offset. Drop perspective in stacked mode so
+   fixed positioning is viewport-relative again. Desktop keeps it
+   (Reveal's 3D transitions need it). */
+html.mobile-stack .reveal .slides,
+html.mobile-stack .reveal .slides > section { perspective: none !important; }
 html.mobile-stack .reveal .slides {
   /* The slides element is absolutely positioned by reveal.css (anchored
      to the container's BOTTOM): in stacked mode that puts every slide
@@ -714,9 +742,12 @@ html.mobile-stack .reveal .slides section .card .slide-img img.main {
   max-height: 320px;
 }
 /* IIT figures row stacks vertically on phones; each figure gets a
-   taller preview (the page scrolls, so height is free there). */
+   taller preview (the page scrolls, so height is free there). The
+   standalone Table 1 preview is 240px here too (its desktop cap is
+   150px, v49, to fit the 720px slide). */
 html.mobile-stack .fig-row { flex-direction: column; }
 html.mobile-stack .fig-row .table-fig img { max-height: 240px; }
+html.mobile-stack .table-fig img { max-height: 240px; }
 /* Bigger TOC tap targets on phones. */
 html.mobile-stack .toc ol li a { display: inline-block; padding: 3px 8px; }
 /* Trailing space so the last slide's final lines can scroll clear of
@@ -741,6 +772,18 @@ html.mobile-stack .reveal .slides::after {
      reveal.css pinch-zoom on .reveal disables panning, so one-finger
      drags never scrolled the stacked page. */
   html .reveal, html .reveal .slides, html .reveal-viewport { touch-action: pan-y; }
+  /* Clicks (natural portrait path) — same root cause as above:
+     reveal.css pointer-events:none on .slides and on
+     section:not(.present); Reveal never runs here, so restore
+     pointer events or no click inside a slide registers. */
+  .reveal .slides,
+  .reveal .slides > section { pointer-events: auto !important; }
+  /* Stacked fullscreen (natural portrait path) — same as above:
+     reveal.css perspective:600px on .slides/sections makes them a
+     containing block for position:fixed, so the pseudo-fullscreen
+     player was offset by the section's scroll position. */
+  .reveal .slides,
+  .reveal .slides > section { perspective: none !important; }
   .reveal .slides {
     position: static !important;
     right: auto !important;
@@ -808,9 +851,11 @@ html.mobile-stack .reveal .slides::after {
     max-height: 320px;
   }
   /* IIT figures row stacks vertically on phones; each figure gets a
-     taller preview (the page scrolls, so height is free there). */
+     taller preview (the page scrolls, so height is free there). The
+     standalone Table 1 preview is 240px here too (desktop cap 150px). */
   .fig-row { flex-direction: column; }
   .fig-row .table-fig img { max-height: 240px; }
+  .table-fig img { max-height: 240px; }
   /* Bigger TOC tap targets on phones. */
   .toc ol li a { display: inline-block; padding: 3px 8px; }
   /* Trailing space so the last slide's final lines can scroll clear
