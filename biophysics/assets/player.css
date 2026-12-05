@@ -556,6 +556,17 @@ html.mobile-stack .vplayer.pseudo-fs { width: 100vw; left: 0; right: auto; }
    stacked mode and on desktop alike (a desktop pseudo-fs, when real
    fullscreen is refused, is trapped the same way). */
 .reveal .slides section.has-pseudo-fs { z-index: 99999 !important; }
+/* Deck nav vs player controls (v51): the deck's fixed prev/next
+   buttons (.deck-nav, bottom corners) sit exactly over the left end
+   of the control bar in fullscreen, where the Pause button lives —
+   in the cloud browser the nav button painted above Pause and it
+   could not be clicked. Hide the whole nav while ANY player is
+   fullscreen (real or pseudo); player.js toggles .vp-fullscreen on
+   <html> from the same fullscreen hooks (syncDeckNav, called from
+   syncFsButton and the Escape handler). Slide navigation is
+   meaningless while a video is fullscreen, and the buttons return
+   on exit. Outside fullscreen the nav is untouched. */
+html.vp-fullscreen .deck-nav { display: none !important; }
 html.mobile-stack .vplayer video-player,
 html.mobile-stack .vplayer video-skin { min-width: 0; }
 

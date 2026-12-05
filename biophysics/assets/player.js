@@ -343,9 +343,32 @@
     // from the real state (isFS()).
     var fsBtn = null;
     function syncFsButton() {
+      // Nav sync first: it must run even if the skin button is not
+      // ready yet (fullscreen can be entered before onSkinReady
+      // step 6 sets fsBtn).
+      syncDeckNav();
       if (!fsBtn) return;
       if (isFS()) fsBtn.setAttribute('data-fullscreen', '');
       else fsBtn.removeAttribute('data-fullscreen');
+    }
+    // Deck nav vs player controls (v51): the deck's fixed prev/next
+    // buttons (.deck-nav, bottom corners) sit exactly over the left
+    // end of the player's control bar in fullscreen, where the Pause
+    // button lives — in the cloud browser the nav button painted
+    // above Pause and it could not be clicked. Hide the whole nav
+    // while ANY player is fullscreen (real or pseudo); slide
+    // navigation is meaningless then, and the buttons return on
+    // exit. Global state (any player), so it is safe to call from
+    // every player's fullscreen hooks; syncFsButton() runs on all of
+    // them (enterPseudoFS, toggleFS, fullscreenchange, the root
+    // click handler, skin init) and the Escape handler calls it
+    // explicitly. The CSS rule is in player.css (html.vp-fullscreen
+    // .deck-nav). Desktop is unaffected outside fullscreen.
+    function syncDeckNav() {
+      var anyFS = !!document.querySelector('.vplayer.pseudo-fs') ||
+        (document.fullscreenElement && document.fullscreenElement.classList &&
+         document.fullscreenElement.classList.contains('vplayer'));
+      document.documentElement.classList.toggle('vp-fullscreen', anyFS);
     }
     function enterPseudoFS() {
       root.classList.add('pseudo-fs');
@@ -841,6 +864,7 @@
         root.classList.remove('pseudo-fs');
         setSectionPseudoFS(false);
         syncBgNet();
+        syncDeckNav();
       }
     });
 
