@@ -535,6 +535,27 @@
    and can never force the card wider than the phone. (Desktop is
    untouched: this only applies with the mobile-stack class.) */
 html.mobile-stack .vplayer { width: 100%; min-width: 0; }
+/* Pseudo-fullscreen in stacked mode must be the full viewport width:
+   the rule above (width:100%, specificity 0,2,1) beats the
+   .vplayer.pseudo-fs width:100vw (0,2,0), and 100% resolves against
+   the viewport minus the page scrollbar (~1905px), leaving a strip
+   of the page visible on the right. This override (0,3,1) restores
+   the full 100vw. Real fullscreen is unaffected (top layer, no
+   scrollbar). */
+html.mobile-stack .vplayer.pseudo-fs { width: 100vw; left: 0; right: auto; }
+/* Pseudo-fullscreen stacking (v50): the .vplayer is position:fixed,
+   but it lives inside its <section>, which reveal.css gives
+   z-index:10 — so the fixed player is capped by the section and
+   LATER slides (same z-index, later in DOM) paint OVER it: the next
+   slide covers the bottom of the player, the control bar and the
+   fullscreen button become unclickable, and the video looks "cut
+   off" mid-frame. Real fullscreen escapes this (top layer);
+   pseudo-fs does not. player.js adds .has-pseudo-fs to the section
+   on entering pseudo-fs and removes it on every exit path; lift the
+   whole section above its siblings while it is on. Applies in
+   stacked mode and on desktop alike (a desktop pseudo-fs, when real
+   fullscreen is refused, is trapped the same way). */
+.reveal .slides section.has-pseudo-fs { z-index: 99999 !important; }
 html.mobile-stack .vplayer video-player,
 html.mobile-stack .vplayer video-skin { min-width: 0; }
 

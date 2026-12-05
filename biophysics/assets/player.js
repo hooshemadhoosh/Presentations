@@ -349,6 +349,7 @@
     }
     function enterPseudoFS() {
       root.classList.add('pseudo-fs');
+      setSectionPseudoFS(true);
       // Mobile fullscreen: the transcript bottom sheet (position:
       // absolute, bottom:0, z-index:6) sits ON TOP of the video's
       // bottom edge, covering the control bar — its buttons cannot
@@ -361,11 +362,27 @@
       syncFsButton();
       syncBgNet();
     }
+    // Pseudo-fullscreen stacking (v50): the .vplayer is
+    // position:fixed, but it lives inside its <section>, which
+    // reveal.css gives z-index:10 — so the fixed player is capped
+    // by the section and LATER slides (same z-index, later in DOM)
+    // paint OVER it: the next slide covers the bottom of the player,
+    // the control bar and the fullscreen button become unclickable,
+    // and the video looks "cut off" mid-frame. Real fullscreen
+    // escapes this (top layer); pseudo-fs does not. Lift the whole
+    // section above its siblings while pseudo-fs is active; the CSS
+    // rule is in player.css (.has-pseudo-fs). Every place that
+    // removes .pseudo-fs must also call this with false.
+    function setSectionPseudoFS(on) {
+      var sec = root.closest ? root.closest('section') : null;
+      if (sec) sec.classList.toggle('has-pseudo-fs', !!on);
+    }
     function toggleFS() {
       if (document.fullscreenElement === root) { fsToken++; document.exitFullscreen(); return; }
       if (root.classList.contains('pseudo-fs')) {
         fsToken++;
         root.classList.remove('pseudo-fs');
+        setSectionPseudoFS(false);
         syncFsButton();
         syncBgNet();
         return;
@@ -403,12 +420,14 @@
       // fullscreen is left alone.
       if (document.fullscreenElement === root) {
         root.classList.remove('pseudo-fs');
+        setSectionPseudoFS(false);
         // Mobile fullscreen: hide the transcript bottom sheet by
         // default (see enterPseudoFS) so it does not cover the
         // control bar; the toggle opens it on demand.
         if (isMobile()) root.classList.add('sheet-hidden');
       } else if (document.fullscreenElement === null) {
         root.classList.remove('pseudo-fs');
+        setSectionPseudoFS(false);
         root.classList.remove('sheet-open', 'sheet-hidden');
       }
       syncFsButton();
@@ -440,6 +459,7 @@
         e.stopPropagation();
         fsToken++;
         root.classList.remove('pseudo-fs');
+        setSectionPseudoFS(false);
         syncFsButton();
         syncBgNet();
       }
@@ -753,6 +773,13 @@
     // renderer alongside the overlay (doubled subtitles + black
     // background). On mobile toggle the overlay instead; on desktop
     // let the skin handle 'c' as before.
+    // 'f' is captured too (v50): the skin's own 'f' hotkey checks the
+    // container, but .vplayer is the fullscreen element, so the skin
+    // thinks it is NOT fullscreen and re-requests it instead of
+    // exiting — F could enter but never exit when focus was inside
+    // the skin (on a control button, which is where focus lands after
+    // clicking the fullscreen button). Capture it first and let
+    // toggleFS() own both directions.
     root.addEventListener('keydown', function (e) {
       var t = realTarget(e);
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
@@ -761,6 +788,10 @@
         e.stopPropagation();
         var d = e.key === 'ArrowRight' ? 5 : -5;
         video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + d));
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleFS();
       } else if ((e.key === 'c' || e.key === 'C') && overlayActive()) {
         e.preventDefault();
         e.stopPropagation();
@@ -808,6 +839,7 @@
       } else if (k === 'Escape' && root.classList.contains('pseudo-fs')) {
         fsToken++;
         root.classList.remove('pseudo-fs');
+        setSectionPseudoFS(false);
         syncBgNet();
       }
     });
