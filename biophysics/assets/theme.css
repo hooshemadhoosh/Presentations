@@ -426,6 +426,26 @@ html.mobile-stack #slide-count { display: none; }
    and the image renders exactly as before (no border, no underline). */
 .slide-img.paper a { display: contents; }
 
+/* IIT Table 1 figure on the axioms slide: a capped preview below the
+   list (the lightbox opens it fullscreen for reading). The image is
+   shown whole, no frame, in its own shape. */
+.table-fig { margin: 0.7em 0 0; }
+.table-fig img { display: block; max-width: 100%; max-height: 240px; width: auto; height: auto; margin: 0 auto; cursor: zoom-in; }
+.table-fig figcaption { font-size: 0.72em; color: var(--muted); margin-top: 0.4em; text-align: right; line-height: 1.8; }
+
+/* Image lightbox (IIT Table 1) — scoped to [data-lightbox] images only
+   (assets/lightbox.js). Click/tap opens a fullscreen overlay; click the
+   image to toggle fit-to-screen / natural size (scrollable); close via
+   the × button, clicking outside the image, or Esc. It does not affect
+   any other image, the desktop layout, or the bio modal. */
+.img-lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(2, 20, 19, 0.96); display: none; overflow: auto; -webkit-overflow-scrolling: touch; }
+.img-lightbox.open { display: flex; align-items: center; justify-content: center; }
+.img-lightbox img { max-width: 96vw; max-height: 90vh; width: auto; height: auto; object-fit: contain; cursor: zoom-in; flex: none; }
+.img-lightbox.zoomed { display: block; }
+.img-lightbox.zoomed img { max-width: none; max-height: none; cursor: zoom-out; display: block; margin: 20px auto; }
+.img-lightbox-close { position: fixed; top: 14px; inset-inline-end: 14px; z-index: 1001; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.img-lightbox-close:hover { background: rgba(0, 0, 0, 0.8); }
+
 /* Cover hero: Note 2's first image. Same treatment: no frame, shown
    whole, in its own shape, up to 340 px tall. */
 .cover-hero {
@@ -608,6 +628,13 @@ html.mobile-stack .reveal-viewport {
   overflow: visible !important;
 }
 html.mobile-stack .reveal { height: auto !important; overflow: visible; }
+/* One-finger scroll: reveal.css sets .reveal{touch-action:pinch-zoom},
+   which disables panning — a one-finger drag starting on a slide never
+   scrolls the stacked page (the whole page lives inside .reveal), so
+   the user had to use two fingers. pan-y restores vertical scrolling.
+   Desktop keeps pinch-zoom (sand.js owns swipe there). */
+html.mobile-stack .reveal, html.mobile-stack .reveal .slides,
+html.mobile-stack .reveal-viewport { touch-action: pan-y; }
 html.mobile-stack .reveal .slides {
   /* The slides element is absolutely positioned by reveal.css (anchored
      to the container's BOTTOM): in stacked mode that puts every slide
@@ -698,6 +725,10 @@ html.mobile-stack .reveal .slides::after {
     overflow: visible !important;
   }
   .reveal { height: auto !important; overflow: visible; }
+  /* One-finger scroll (natural portrait path) — same fix as above:
+     reveal.css pinch-zoom on .reveal disables panning, so one-finger
+     drags never scrolled the stacked page. */
+  html .reveal, html .reveal .slides, html .reveal-viewport { touch-action: pan-y; }
   .reveal .slides {
     position: static !important;
     right: auto !important;

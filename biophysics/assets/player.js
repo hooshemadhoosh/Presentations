@@ -188,6 +188,7 @@
       currentCue = idx;
       cueBtns.forEach(function (b, j) { b.classList.toggle('active', j === idx); });
       if (idx >= 0 && cueBtns[idx] && transcriptVisible()) scrollCueIntoView(cueBtns[idx]);
+      syncCaptionOverlay();
     }
 
     // Cues come from the native TextTrack (the same track that renders the
@@ -227,6 +228,86 @@
       if (transcriptEl) transcriptEl.style.display = 'none';
       root.classList.add('no-cues');
     }
+
+    // ---------------- HTML caption overlay (mobile only) ----------------
+    // Native ::cue cannot be relied on in the user's phone browsers:
+    // Firefox keeps its own default (default font + black background)
+    // and Samsung Internet's Video Assistant can take over playback and
+    // render its own subtitles, ignoring the page's ::cue entirely. So
+    // on phones (innerWidth <= 700) the subtitles are rendered as page
+    // content over the video, in Arad, white text with the same dark
+    // outline and no black background, positioned above the control bar
+    // like the native lift. Desktop keeps native ::cue unchanged. The
+    // overlay div is a light-DOM child of <video-skin>, slotted into
+    // <media-container> (position:relative in the skin), so it anchors
+    // to the video box; it is created in onSkinReady, after the skin
+    // has initialised, so the extra child cannot confuse the skin's
+    // upgrade. The track's mode is the single source of truth for
+    // on/off: 'disabled' = off, anything else = on. On mobile the mode
+    // is 'hidden' (native must not render too — no doubling); on
+    // desktop it is 'showing' (native ::cue renders).
+    var captionEl = null;
+    var ccBtn = null;
+    function overlayActive() { return hasCues && isMobile(); }
+    function captionsOn() {
+      return !trackEl || !trackEl.track || trackEl.track.mode !== 'disabled';
+    }
+    function syncCaptionOverlay() {
+      if (!captionEl) return;
+      if (!overlayActive() || !captionsOn() || currentCue < 0 || !cues[currentCue]) {
+        captionEl.classList.remove('show');
+        return;
+      }
+      var txt = cues[currentCue].text;
+      if (captionEl.textContent !== txt) captionEl.textContent = txt;
+      captionEl.classList.add('show');
+    }
+    function syncCcButton() {
+      // The skin shows the captions-on icon when the CC button carries
+      // [data-active] (subtitlesShowing -> data-active) and the off icon
+      // otherwise. On mobile the track mode is 'hidden', which the skin
+      // reads as off, so force the icon to match the overlay state.
+      // Desktop: the skin manages the button; don't touch it.
+      if (!ccBtn || !overlayActive()) return;
+      var want = captionsOn();
+      var has = ccBtn.hasAttribute('data-active');
+      if (want && !has) ccBtn.setAttribute('data-active', '');
+      else if (!want && has) ccBtn.removeAttribute('data-active');
+    }
+    function setCaptions(on) {
+      if (!hasCues || !trackEl || !trackEl.track) return;
+      trackEl.track.mode = overlayActive()
+        ? (on ? 'hidden' : 'disabled')
+        : (on ? 'showing' : 'disabled');
+      syncCaptionOverlay();
+      syncCcButton();
+    }
+    function updateCaptionMode() {
+      // Re-derive the on/off choice from the track's actual mode (the
+      // skin's CC button changes it directly on desktop) and re-apply
+      // it for the current renderer. Called on init and on resize, so
+      // rotating the phone preserves the user's choice.
+      setCaptions(captionsOn());
+    }
+    // The skin's CC button toggles the track mode itself; on mobile that
+    // would set mode='showing' (native renders AND the overlay shows —
+    // doubled subtitles). Intercept it (capture phase, like the
+    // fullscreen intercept) only while the overlay is active, and toggle
+    // the overlay instead. On desktop, let the skin handle it.
+    root.addEventListener('click', function (e) {
+      if (!overlayActive()) return;
+      var path = (e.composedPath && e.composedPath()) || [];
+      for (var i = 0; i < path.length; i++) {
+        var n = path[i];
+        if (n && n.tagName === 'MEDIA-CAPTIONS-BUTTON') {
+          e.preventDefault();
+          e.stopPropagation();
+          setCaptions(!captionsOn());
+          break;
+        }
+      }
+    }, true);
+    window.addEventListener('resize', updateCaptionMode);
 
     // ---------------- fullscreen ----------------
     // Guards the delayed fallback: a later toggle or a fullscreen exit
@@ -279,6 +360,24 @@
     document.addEventListener('fullscreenchange', function () {
       // A real fullscreen exit invalidates any pending silent-failure check.
       if (document.fullscreenElement !== root) fsToken++;
+      // The 800ms silent-failure fallback (toggleFS and the container
+      // redirect) can fire enterPseudoFS() while real fullscreen is
+      // still engaging slowly (>800ms on Android), leaving BOTH real
+      // fullscreen AND the pseudo-fs class. Exiting real fullscreen
+      // then left the pseudo-fs class (position:fixed; inset:0;
+      // z-index:9999) covering the page — the "exiting fullscreen
+      // breaks the page UI" defect. So: when real fullscreen engages
+      // on this player, drop pseudo-fs; when it exits to nothing, drop
+      // pseudo-fs too and reset the mobile sheet state (scoped to
+      // :fullscreen/.pseudo-fs in CSS, so removing it on exit is
+      // harmless and resets the sheet to peek). Another element's
+      // fullscreen is left alone.
+      if (document.fullscreenElement === root) {
+        root.classList.remove('pseudo-fs');
+      } else if (document.fullscreenElement === null) {
+        root.classList.remove('pseudo-fs');
+        root.classList.remove('sheet-open', 'sheet-hidden');
+      }
       syncFsButton();
       syncBgNet();
     });
@@ -516,6 +615,24 @@
           '--media-surface:var(--bg2) !important;' +
           '--media-accent-color:var(--teal-bright) !important;' +
           '--media-accent-text-color:var(--bg) !important;' +
+          '}' +
+          // On a coarse pointer (phone/tablet) the control bar must never
+          // get stuck hidden: the skin auto-hides it 2s after the last
+          // interaction (data-controls-visible removed -> opacity:0,
+          // pointer-events:none, translated/scaled/blurred), and on
+          // touch the only way back is a tap on the video — which the
+          // pinch-zoom touch-action (defect 1) could cancel, so the
+          // buttons vanished and never came back. Force the bar (and its
+          // backdrop) visible on coarse pointers. Desktop (fine pointer)
+          // keeps the auto-hide exactly as now. The big centre play
+          // button is deliberately untouched: it is meant to hide while
+          // playing.
+          '@media (pointer:coarse){' +
+          '.video-controls-content:not([data-visible]),' +
+          '.video-controls-content:not([data-visible]) .video-controls-primary,' +
+          '.video-controls-content:not([data-visible]) .video-controls-secondary' +
+          '{opacity:1!important;pointer-events:auto!important;translate:0 0!important;scale:1 1!important;filter:none!important;}' +
+          '.video-controls-backdrop:not([data-visible]){opacity:1!important;}' +
           '}';
         shadow.appendChild(skinFixStyle);
       } catch (e) { /* leave the skin's menu cap */ }
@@ -529,6 +646,26 @@
       // icon sync can reach it.
       fsBtn = shadow.querySelector('media-fullscreen-button');
       syncFsButton();
+      // (7) HTML caption overlay (mobile only; see the overlay block
+      // above). The div is a light-DOM child of <video-skin>, slotted
+      // into <media-container> (position:relative), so it anchors to
+      // the video box. Created here, after the skin has initialised,
+      // so the extra child cannot confuse the skin's upgrade.
+      // The skin re-syncs the CC button's [data-active] from the track
+      // mode, which is 'hidden' on mobile (reads as off), so watch the
+      // button and re-apply the overlay state if the skin changes it.
+      if (hasCues && !captionEl) {
+        captionEl = el('div', 'vp-caption');
+        captionEl.setAttribute('dir', 'rtl');
+        captionEl.setAttribute('lang', 'fa');
+        captionEl.setAttribute('aria-hidden', 'true');
+        skin.appendChild(captionEl);
+        ccBtn = shadow.querySelector('media-captions-button');
+        if (ccBtn && window.MutationObserver) {
+          new MutationObserver(syncCcButton).observe(ccBtn, { attributes: true, attributeFilter: ['data-active'] });
+        }
+        updateCaptionMode();
+      }
     });
 
     // ---------------- keyboard ----------------
@@ -572,10 +709,16 @@
         video.muted = !video.muted;
       } else if (k === 'c' || k === 'C') {
         // Only a subtitles/captions track toggles (Dinani's metadata
-        // track must never be touched by the captions key).
+        // track must never be touched by the captions key). On mobile
+        // the overlay is the renderer, so toggle it (which sets
+        // mode='hidden', not 'showing', so the native track never
+        // doubles it).
         if (hasCues && trackEl && trackEl.track) {
-          var tr = trackEl.track;
-          tr.mode = (tr.mode === 'showing') ? 'disabled' : 'showing';
+          if (overlayActive()) setCaptions(!captionsOn());
+          else {
+            var tr = trackEl.track;
+            tr.mode = (tr.mode === 'showing') ? 'disabled' : 'showing';
+          }
         }
       } else if (k === 'Escape' && root.classList.contains('pseudo-fs')) {
         fsToken++;

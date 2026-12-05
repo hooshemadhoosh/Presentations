@@ -146,6 +146,9 @@
   line-height: 1.7;
   color: #fff;
   background: transparent;
+  /* Explicit background-color (not just the shorthand): Firefox keeps
+     its own solid black cue background unless this is set outright. */
+  background-color: transparent;
   direction: rtl;
   text-shadow:
     0 0 4px rgba(0, 0, 0, 0.95),
@@ -156,6 +159,47 @@
     0 -1px 2px rgba(0, 0, 0, 0.85);
 }
 .vplayer:fullscreen video::cue, .vplayer.pseudo-fs video::cue { font-size: clamp(14px, 1.7vw, 19px); }
+
+/* HTML caption overlay (mobile only) — see player.js. Native ::cue
+   cannot be relied on in the user's phone browsers (Firefox keeps its
+   own default font + black background; Samsung Internet's Video
+   Assistant can take over and render its own subtitles, ignoring the
+   page's ::cue). On phones the subtitles are rendered as page content
+   over the video instead, in Arad, white with the same dark outline
+   and no black background. The div is a light-DOM child of
+   <video-skin>, slotted into <media-container> (position:relative),
+   so it anchors to the video box. Desktop keeps native ::cue; the
+   overlay is never shown there (player.js only adds .show on mobile).
+   The bottom offsets mirror the native lift (-88px clears the 57px
+   bar; -24px in fullscreen keeps a gap from the bottom edge). Rule
+   order matters: the .controls-visible rule is later and wins at
+   equal specificity when both apply. */
+.vplayer .vp-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  z-index: 10;
+  display: none;
+  pointer-events: none;
+  text-align: center;
+  direction: rtl;
+  font-family: 'Arad', Tahoma, sans-serif;
+  font-size: clamp(12px, 1.5vw, 16px);
+  line-height: 1.7;
+  color: #fff;
+  padding: 0 12px;
+  text-shadow:
+    0 0 4px rgba(0, 0, 0, 0.95),
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 2px 6px rgba(0, 0, 0, 0.85),
+    1px 0 2px rgba(0, 0, 0, 0.85),
+    -1px 0 2px rgba(0, 0, 0, 0.85),
+    0 -1px 2px rgba(0, 0, 0, 0.85);
+}
+.vplayer .vp-caption.show { display: block; }
+.vplayer:fullscreen .vp-caption, .vplayer.pseudo-fs .vp-caption { font-size: clamp(14px, 1.7vw, 19px); bottom: 24px; }
+.vplayer.controls-visible .vp-caption { bottom: 88px; }
 
 /* Native caption lift (see the comment above). Chromium-based browsers
    (Samsung Internet, Chrome) expose the video's UA text-track
