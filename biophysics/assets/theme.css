@@ -433,6 +433,14 @@ html.mobile-stack #slide-count { display: none; }
 .table-fig img { display: block; max-width: 100%; max-height: 240px; width: auto; height: auto; margin: 0 auto; cursor: zoom-in; }
 .table-fig figcaption { font-size: 0.72em; color: var(--muted); margin-top: 0.4em; text-align: right; line-height: 1.8; }
 
+/* Two IIT figures (Fig 3, Tononi & Koch 2015; Fig 1, IIT 4.0) side by
+   side below Table 1 (v48). Compact previews — the desktop slide is
+   a fixed 720px, so the row is kept short and the lightbox opens
+   each figure fullscreen for reading. */
+.fig-row { display: flex; gap: 12px; margin: 0.7em 0 0; align-items: flex-start; }
+.fig-row .table-fig { flex: 1 1 0; min-width: 0; margin: 0; }
+.fig-row .table-fig img { max-height: 120px; }
+
 /* Image lightbox (IIT Table 1) — scoped to [data-lightbox] images only
    (assets/lightbox.js). Click/tap opens a fullscreen overlay; click the
    image to toggle fit-to-screen / natural size (scrollable); close via
@@ -705,6 +713,10 @@ html.mobile-stack .reveal .slides section .card .slide-img img.main {
   max-width: 100%;
   max-height: 320px;
 }
+/* IIT figures row stacks vertically on phones; each figure gets a
+   taller preview (the page scrolls, so height is free there). */
+html.mobile-stack .fig-row { flex-direction: column; }
+html.mobile-stack .fig-row .table-fig img { max-height: 240px; }
 /* Bigger TOC tap targets on phones. */
 html.mobile-stack .toc ol li a { display: inline-block; padding: 3px 8px; }
 /* Trailing space so the last slide's final lines can scroll clear of
@@ -795,6 +807,10 @@ html.mobile-stack .reveal .slides::after {
     max-width: 100%;
     max-height: 320px;
   }
+  /* IIT figures row stacks vertically on phones; each figure gets a
+     taller preview (the page scrolls, so height is free there). */
+  .fig-row { flex-direction: column; }
+  .fig-row .table-fig img { max-height: 240px; }
   /* Bigger TOC tap targets on phones. */
   .toc ol li a { display: inline-block; padding: 3px 8px; }
   /* Trailing space so the last slide's final lines can scroll clear

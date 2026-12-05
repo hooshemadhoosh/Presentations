@@ -308,6 +308,26 @@
       }
     }, true);
     window.addEventListener('resize', updateCaptionMode);
+    // Deterministic track mode (v48): the browser sets a `default`
+    // track to 'showing' when the video's metadata loads — possibly
+    // AFTER updateCaptionMode() already set it to 'hidden' on mobile,
+    // leaving the native track rendering AND the overlay showing
+    // (doubled subtitles, and the native one carries the black
+    // background in fullscreen). The race is timing-dependent per
+    // video (different IUTBox streams load metadata at different
+    // moments), which is why the Nagel and Chalmers videos rendered
+    // differently. Fix it at the root: drop the `default` attribute
+    // (our JS owns the mode from now on) and establish the initial
+    // ON state explicitly; then re-assert the mode whenever the
+    // browser could have touched it (metadata load, track load,
+    // play), so it can never drift back to 'showing' on mobile.
+    // updateCaptionMode() re-derives from the current mode, so a
+    // user who turned captions off stays off.
+    if (trackEl) trackEl.removeAttribute('default');
+    setCaptions(true);
+    video.addEventListener('loadedmetadata', updateCaptionMode);
+    video.addEventListener('play', updateCaptionMode);
+    if (trackEl) trackEl.addEventListener('load', updateCaptionMode);
 
     // ---------------- fullscreen ----------------
     // Guards the delayed fallback: a later toggle or a fullscreen exit
@@ -329,6 +349,15 @@
     }
     function enterPseudoFS() {
       root.classList.add('pseudo-fs');
+      // Mobile fullscreen: the transcript bottom sheet (position:
+      // absolute, bottom:0, z-index:6) sits ON TOP of the video's
+      // bottom edge, covering the control bar — its buttons cannot
+      // be tapped while the sheet is peeking. Default the sheet to
+      // hidden on entering fullscreen on a phone, so the bar is
+      // reachable; the transcript toggle (visible in fullscreen)
+      // opens it on demand. Exiting fullscreen resets the sheet
+      // (see the fullscreenchange handler below).
+      if (isMobile()) root.classList.add('sheet-hidden');
       syncFsButton();
       syncBgNet();
     }
@@ -374,6 +403,10 @@
       // fullscreen is left alone.
       if (document.fullscreenElement === root) {
         root.classList.remove('pseudo-fs');
+        // Mobile fullscreen: hide the transcript bottom sheet by
+        // default (see enterPseudoFS) so it does not cover the
+        // control bar; the toggle opens it on demand.
+        if (isMobile()) root.classList.add('sheet-hidden');
       } else if (document.fullscreenElement === null) {
         root.classList.remove('pseudo-fs');
         root.classList.remove('sheet-open', 'sheet-hidden');
@@ -542,8 +575,17 @@
         // as .controls-visible and let player.css key the lift off the
         // class. The skin sets data-controls-visible on media-container
         // itself (videojs.js: Wr={controlsVisible:"data-controls-visible"}).
+        // Whether the control bar is force-visible (stacked document
+        // or <=700px phone). Used by syncControlsVisible (below) so
+        // the caption overlay lifts above the forced bar, and by
+        // syncBarForce (step 4b) for the injected rule. Function
+        // declaration, so it is hoisted and usable throughout this
+        // callback.
+        function wantBarForce() {
+          return document.documentElement.classList.contains('mobile-stack') || window.innerWidth <= 700;
+        }
         var syncControlsVisible = function () {
-          root.classList.toggle('controls-visible', container.hasAttribute('data-controls-visible'));
+          root.classList.toggle('controls-visible', wantBarForce() || container.hasAttribute('data-controls-visible'));
         };
         syncControlsVisible();
         if (window.MutationObserver) {
@@ -631,10 +673,44 @@
           '.video-controls-content:not([data-visible]),' +
           '.video-controls-content:not([data-visible]) .video-controls-primary,' +
           '.video-controls-content:not([data-visible]) .video-controls-secondary' +
-          '{opacity:1!important;pointer-events:auto!important;translate:0 0!important;scale:1 1!important;filter:none!important;}' +
-          '.video-controls-backdrop:not([data-visible]){opacity:1!important;}' +
+          '{opacity:1!important;pointer-events:auto!important;visibility:visible!important;translate:0 0!important;scale:1 1!important;filter:none!important;}' +
+          '.video-controls-backdrop:not([data-visible]){opacity:1!important;visibility:visible!important;}' +
           '}';
         shadow.appendChild(skinFixStyle);
+        // (4b) Stacked/mobile force-visible (v48). The coarse rule
+        // above only helps where (pointer:coarse) matches, and it
+        // cannot fix the pre-start state on its own: the skin also
+        // hides the bar with visibility:hidden before the video
+        // starts (.video-controls-content:not([data-started])),
+        // which opacity/pointer-events alone cannot undo. On a phone
+        // (stacked document or <=700px) the bar must ALWAYS be
+        // visible and tappable, whatever the skin's data-visible /
+        // data-started state is. So inject a second, unconditional
+        // rule (no media query) and keep it in the shadow root only
+        // while the player is in stacked/mobile mode; on desktop it
+        // is removed, so the auto-hide stays exactly as now. The
+        // matching .controls-visible class (which lifts the caption
+        // overlay above the bar) is kept on while forced — see
+        // syncControlsVisible, which also reads wantBarForce().
+        // Managed on resize/orientationchange too (rotation).
+        var barForceStyle = null;
+        var BAR_FORCE_CSS = '.video-controls-content,.video-controls-primary,.video-controls-secondary{opacity:1!important;pointer-events:auto!important;visibility:visible!important;translate:0 0!important;scale:1 1!important;filter:none!important;}' +
+          '.video-controls-backdrop{opacity:1!important;visibility:visible!important;}';
+        function syncBarForce() {
+          var want = wantBarForce();
+          if (want && !barForceStyle) {
+            barForceStyle = document.createElement('style');
+            barForceStyle.textContent = BAR_FORCE_CSS;
+            shadow.appendChild(barForceStyle);
+          } else if (!want && barForceStyle) {
+            barForceStyle.remove();
+            barForceStyle = null;
+          }
+          syncControlsVisible();
+        }
+        syncBarForce();
+        window.addEventListener('resize', syncBarForce);
+        window.addEventListener('orientationchange', syncBarForce);
       } catch (e) { /* leave the skin's menu cap */ }
       // (5) No subtitles: hide the skin's CC button too (the transcript
       // and the toggle are already hidden above).
@@ -671,7 +747,12 @@
     // ---------------- keyboard ----------------
     function togglePlay() { if (video.paused) video.play(); else video.pause(); }
     // Capture phase: arrows seek ±5s. This runs before the skin's own
-    // hotkeys (±10s), so the arrows never reach them.
+    // hotkeys (±10s), so the arrows never reach them. On mobile the 'c'
+    // key is also captured: the skin's own 'c' hotkey sets the track
+    // mode to 'showing' directly, which would re-enable the native
+    // renderer alongside the overlay (doubled subtitles + black
+    // background). On mobile toggle the overlay instead; on desktop
+    // let the skin handle 'c' as before.
     root.addEventListener('keydown', function (e) {
       var t = realTarget(e);
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
@@ -680,6 +761,10 @@
         e.stopPropagation();
         var d = e.key === 'ArrowRight' ? 5 : -5;
         video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + d));
+      } else if ((e.key === 'c' || e.key === 'C') && overlayActive()) {
+        e.preventDefault();
+        e.stopPropagation();
+        setCaptions(!captionsOn());
       }
     }, true);
     // Bubble phase: the remaining shortcuts, only when the skin's hotkey

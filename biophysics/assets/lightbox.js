@@ -61,12 +61,31 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && overlay.classList.contains('open')) close();
   });
-  // Delegated: any [data-lightbox] image opens the viewer.
+  // Delegated: any [data-lightbox] image opens the viewer. Capture
+  // phase (v48): in stacked mode the bubble-phase listener never
+  // fired — the click did not reach document — so run it in capture,
+  // which fires before any descendant can stop the event. Direct
+  // listeners on the images themselves are added too, as a second
+  // path: even if propagation is stopped elsewhere, a click that
+  // lands on the image still opens the viewer.
+  function openFrom(el) {
+    if (!el) return;
+    open(el.currentSrc || el.src, el.alt || '');
+  }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-lightbox]') : null;
     if (!t) return;
     e.preventDefault();
     e.stopPropagation();
-    open(t.currentSrc || t.src, t.alt || '');
+    openFrom(t);
+  }, true);
+  // Direct listeners (images present at load; the delegated capture
+  // listener above covers any added later).
+  document.querySelectorAll('[data-lightbox]').forEach(function (imgEl) {
+    imgEl.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openFrom(imgEl);
+    });
   });
 })();

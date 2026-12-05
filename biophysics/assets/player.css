@@ -205,15 +205,24 @@
    (Samsung Internet, Chrome) expose the video's UA text-track
    container to document rules; Firefox does not expose this
    pseudo-element, so the lift does not apply there and captions stay
-   at the browser default. */
+   at the browser default. The container itself gets an explicit
+   transparent background (v48): in fullscreen on the user's phone
+   the cue text rendered in Arad but a black background sat behind
+   it — the background came from the container, not from ::cue
+   (which already has background:transparent), so the container
+   must be transparent too. */
 .vplayer:fullscreen video::-webkit-media-text-track-container,
 .vplayer.pseudo-fs video::-webkit-media-text-track-container {
   translate: 0 0;
   transform: translateY(-24px);
+  background: transparent;
+  background-color: transparent;
 }
 .vplayer.controls-visible video::-webkit-media-text-track-container {
   translate: 0 0;
   transform: translateY(-88px);
+  background: transparent;
+  background-color: transparent;
 }
 
 /* transcript — the cue list the user loved. Its background and text
@@ -347,6 +356,16 @@
   max-width: none;
   width: 100%;
   height: 100%;
+  /* Viewport units (v48): in stacked mode the fullscreen player
+     collapsed to a short strip (~170px tall) — a percentage height
+     can mis-resolve when the ancestors are height:auto (the
+     stacked document). Viewport units are unambiguous in the top
+     layer and in fixed positioning, so the player always fills the
+     screen. Desktop is unaffected: in the top layer 100% already
+     equals the viewport, so 100vh/100dvh is the same value there. */
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   grid-template-rows: minmax(0, 1fr);
