@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>انسان ۲۵۰ ساله — مقدمه و فصل دوم: امامت</title>
+<link rel="stylesheet" href="../biophysics/vendor/reveal.js/dist/reset.css?v=1">
+<link rel="stylesheet" href="../biophysics/vendor/reveal.js/dist/reveal.css?v=1">
+<link rel="stylesheet" href="../biophysics/assets/fonts.css?v=1">
+<link rel="stylesheet" href="../biophysics/assets/theme.css?v=1">
+<style>
+/* Interactive pieces for this deck only (timeline, tabs, quiz). */
+.reveal .tl-btns, .reveal .tab-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.reveal .tl-btns button, .reveal .tab-btns button {
+  font-family: 'Arad', Tahoma, sans-serif; font-size: 0.8em; cursor: pointer;
+  color: var(--ink); background: color-mix(in srgb, var(--bg2) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--turquoise) 45%, transparent);
+  border-radius: 999px; padding: 8px 14px; transition: background .2s, border-color .2s;
+}
+.reveal .tl-btns button:hover, .reveal .tab-btns button:hover { border-color: var(--turquoise); }
+.reveal .tl-btns button.active, .reveal .tab-btns button.active {
+  background: var(--gold); color: #04211d; border-color: var(--gold); font-weight: 700;
+}
+.reveal .tl-panel, .reveal .tab-panel {
+  border: 1px solid color-mix(in srgb, var(--turquoise) 35%, transparent);
+  border-radius: 14px; padding: 12px 16px; margin-top: 6px; min-height: 5.2em;
+  background: color-mix(in srgb, var(--bg2) 40%, transparent);
+}
+.reveal .tl-panel h3, .reveal .tab-panel h3 { margin: 0 0 4px; color: var(--gold); font-size: 1em; }
+.reveal .tl-panel p, .reveal .tab-panel p { margin: 0; line-height: 1.9; }
+.reveal .quiz-q { font-weight: 700; margin: 10px 0 6px; }
+.reveal .quiz-opts { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; }
+.reveal .quiz-opts button {
+  font-family: 'Arad', Tahoma, sans-serif; font-size: 0.85em; text-align: right; cursor: pointer;
+  color: var(--ink); background: color-mix(in srgb, var(--bg2) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--turquoise) 45%, transparent);
+  border-radius: 12px; padding: 9px 14px;
+}
+.reveal .quiz-opts button.correct { background: #065f46; border-color: #34d399; color: #ecfdf5; }
+.reveal .quiz-opts button.wrong { background: #7f1d1d; border-color: #f87171; color: #fef2f2; }
+.reveal .quiz-opts button:disabled { cursor: default; opacity: 0.85; }
+.reveal .quiz-msg { min-height: 1.6em; color: var(--gold); font-weight: 700; }
+.reveal .num-row { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0; }
+.reveal .num-cell { flex: 1; min-width: 120px; text-align: center; border: 1px solid color-mix(in srgb, var(--turquoise) 35%, transparent); border-radius: 14px; padding: 10px 6px; }
+.reveal .num-cell b { display: block; font-size: 1.7em; color: var(--gold); line-height: 1.2; }
+.reveal .num-cell span { font-size: 0.8em; color: var(--muted); }
+</style>
+</head>
+<body>
+<canvas id="bg-net" aria-hidden="true"></canvas>
+<canvas id="sand" aria-hidden="true"></canvas>
+
+<div class="reveal">
+  <div class="slides">
+
+    <section class="cover side">
+      <div class="card">
+      <div class="side-text">
+      <div class="bismillah">بسم الله الرحمن الرحیم</div>
+      <h1>انسان ۲۵۰ ساله</h1>
+      <p class="subtitle">مقدمه و فصل دوم: امامت — یک انسان، ۲۵۰ سال، یک هدف</p>
+      <p class="muted">درس اندیشه اسلامی ۲</p>
+      <div class="names">
+        <b>ابوالفضل دهاقین</b><br>
+        <b>سعید مرتضی‌پور</b>
+      </div>
+      </div>
+      <figure class="cover-hero"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-cover.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-cover.webp" alt="انسان ۲۵۰ ساله — مقدمه و فصل دوم: امامت"></figure>
+      </div>
+    </section>
+
+    <section class="toc side side-wide">
+      <div class="card">
+      <div class="side-text">
+      <h2>فهرست</h2>
+      <ol>
+        <li data-n="۱"><a href="#/2">مسئله: چرا سیره‌ی ائمه متناقض به نظر می‌رسد؟</a></li>
+        <li data-n="۲"><a href="#/3">نظریه در یک نگاه: یک انسان ۲۵۰ ساله</a></li>
+        <li data-n="۳"><a href="#/4">مقدمه‌ی کتاب: غربت ائمه</a></li>
+        <li data-n="۴"><a href="#/5">خط زمانی: ۱۱ تا ۲۶۰ هجری</a></li>
+        <li data-n="۵"><a href="#/6">انسان کامل و امامت</a></li>
+        <li data-n="۶"><a href="#/7">امامت یعنی چه؟</a></li>
+        <li data-n="۷"><a href="#/8">سه جنبه‌ی جدایی‌ناپذیر امامت</a></li>
+        <li data-n="۸"><a href="#/9">چرا این سه جنبه جدا نمی‌شوند؟</a></li>
+        <li data-n="۹"><a href="#/10">چهار دوره‌ی جریان امامت</a></li>
+        <li data-n="۱۰"><a href="#/11">هدف و روش مبارزه</a></li>
+        <li data-n="۱۱"><a href="#/12">آزمون کوتاه</a></li>
+        <li data-n="۱۲"><a href="#/13">جمع‌بندی</a></li>
+      </ol>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-pattern.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-pattern.webp" alt=""></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">مسئله — چرا این کتاب نوشته شد؟</div>
+      <h2>دو داوریِ مخالف درباره‌ی یک سیره‌ی واحد</h2>
+      <div class="verdicts">
+        <div class="v"><b>«سیره‌ی ائمه با هم تناقض دارد»</b>یکی صلح کرد، یکی قیام کرد، یکی سکوت کرد؛ پس این‌ها یک راه نبوده‌اند.</div>
+        <div class="v"><b>«یک حرکت واحد است»</b>تاکتیک‌ها عوض شد، اما هدف و جهت یکی بود؛ مثل یک انسان که در ۲۵۰ سال زندگی، گاهی تند و گاهی کند حرکت می‌کند.</div>
+      </div>
+      <p>کتاب «انسان ۲۵۰ ساله» دقیقاً برای حل همین مسئله نوشته شده است: اگر زندگی ائمه را جدا جدا بخوانیم، اختلاف ظاهری‌شان ما را به اشتباه می‌اندازد؛ اگر آن‌ها را یک انسانِ ۲۵۰ ساله ببینیم، همه‌ی حرکت‌ها قابل فهم می‌شوند.</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-fork.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-fork.webp" alt="دو راه در برابر هم"></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">نظریه در یک نگاه</div>
+      <h2>یک انسان، ۲۵۰ سال، یک هدف</h2>
+      <div class="num-row">
+        <div class="num-cell"><b>۱۱</b><span>هجری — آغاز، با رحلت پیامبر(ص)</span></div>
+        <div class="num-cell"><b>۲۶۰</b><span>هجری — پایان، آغاز غیبت صغری</span></div>
+        <div class="num-cell"><b>۲۵۰</b><span>سال — عمر یک انسان</span></div>
+      </div>
+      <p>ائمه، به یک تعبیر، <strong>یک واحد و یک شخصیت‌اند</strong> و هدف و جهت‌شان یکی است. در یک حرکت بلندمدت، هر انسان عاقلی — حتی بدون عصمت — روش‌ها و تاکتیک‌های موضعی دارد: گاهی تند حرکت می‌کند، گاهی کند، و گاهی به عقب‌نشینیِ حکیمانه دست می‌زند؛ اما همان عقب‌نشینی هم، برای کسی که هدف را می‌شناسد، یک حرکت به جلوست.</p>
+      <p class="muted">این نظریه را آیت‌الله خامنه‌ای نخستین‌بار در سال ۱۳۵۰ مطرح کردند و کتاب، گزیده‌ای از بیانات ایشان درباره‌ی زندگی سیاسی ـ مبارزاتی ائمه است.</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-path.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-path.webp" alt="یک راه طولانی تا افق"></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">مقدمه‌ی کتاب</div>
+      <h2>غربت ائمه: چرا سیره‌شان را درست نخوانده‌ایم؟</h2>
+      <p>غربت ائمه فقط به زمان خودشان محدود نبود؛ قرن‌ها ادامه یافت. کتاب‌های بسیاری سیره‌ی آن‌ها را با روایت و حدیث نقل کرده‌اند، اما یک عنصرِ اساسی در میان روایت‌ها گم شده بود: <strong>مبارزه‌ی سیاسیِ حاد</strong> که خطِ ممتدِ زندگی ائمه در ۲۵۰ سال بود.</p>
+      <p>به همین دلیل، مقدمه‌ی کتاب یک دستور روش می‌دهد:</p>
+      <ul>
+        <li>زندگی ائمه را <strong>درس و اسوه</strong> بدانیم، نه فقط روایت‌های شکوهمند تاریخی؛</li>
+        <li>به <strong>روش و منش سیاسی</strong> آن‌ها توجه کنیم، نه فقط به عبادت و علم‌شان.</li>
+      </ul>
+      <p class="muted">سؤال مقدمه این است: اگر ائمه یک حرکت واحد بوده‌اند، آن حرکت چه بوده و به کجا می‌رفته است؟</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-book.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-book.webp" alt="کتاب و نور شمع"></figure>
+      </div>
+    </section>
+
+    <section class="side side-wide">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">خط زمانی — روی هر دوره بزنید</div>
+      <h2>۲۵۰ سال در چهار دوره</h2>
+      <div class="tl-btns" role="group" aria-label="دوره‌های امامت">
+        <button type="button" data-tl="0" class="active">دوره‌ی اول — ۱۱ تا ۳۵</button>
+        <button type="button" data-tl="1">دوره‌ی دوم — ۳۵ تا ۴۱</button>
+        <button type="button" data-tl="2">دوره‌ی سوم — ۴۱ تا ۶۱</button>
+        <button type="button" data-tl="3">دوره‌ی چهارم — ۶۱ تا ۲۶۰</button>
+      </div>
+      <div class="tl-panel" id="tl-panel">
+        <h3>دوره‌ی اول — سکوت و همکاری (۲۵ سال)</h3>
+        <p>جامعه‌ی نوپای اسلامی تاب دودستگی نداشت و انحراف هنوز آن‌قدر فاحش نبود که تحمل‌ناپذیر باشد؛ امیرالمؤمنین(ع) صبر پیشه کرد، اما سکوتش سکوتِ بی‌تفاوتی نبود — در همین سال‌ها فعالانه به اسلام و جامعه کمک می‌کرد.</p>
+      </div>
+      <p class="muted">تفاوت دوره‌ها در موضع‌گیری امامان در برابر قدرت‌های مسلط سیاسی است، نه در هدف.</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-river.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-river.webp" alt="رودی که پیوسته جریان دارد"></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">پیش‌نیاز فصل دوم — انسان کامل</div>
+      <h2>از «رشد» تا «امامت»</h2>
+      <p>انسان استعدادهایی دارد که مهم‌ترین‌شان <strong>آزادی و اختیار</strong> است؛ به همین دلیل لایق تکلیف و آزمایش است.</p>
+      <div class="defbox">
+        <div class="deflabel">تعریف کلیدی</div>
+        <p>انسان کامل کسی است که همه‌ی ارزش‌های انسانی، در حد اعلا و به‌طور هماهنگ در او رشد کرده باشد.</p>
+      </div>
+      <p><strong>رشد یعنی قدرت مدیریت.</strong> وقتی موضوع رشد، اداره‌ی انسان‌های دیگر باشد، آن را مدیریت و رهبری می‌نامیم؛ در اسلام نام این رهبری، <strong>هدایت یا امامت</strong> است.</p>
+      <p class="muted">ویژگی تشیع همین نگاه به انسان است: جهان هرگز از انسان کامل خالی نیست، و راه رسیدن به مقامات انسانی، عبودیت است — عبودیتی که جز با قافله‌سالاری انسان کامل میسر نمی‌شود.</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-lantern.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-lantern.webp" alt="فانوس هدایت در تاریکی"></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">فصل دوم — امامت</div>
+      <h2>امامت یعنی چه؟ «رهبر امت»</h2>
+      <div class="defbox">
+        <div class="deflabel">تعریف فصل دوم</div>
+        <p>امام، رهبر امت است: هم در امور دنیایی و اداره‌ی سیاسی و اجتماعی جامعه، و هم در تعلیم و ارشاد معنوی و روحی و گره‌گشایی از مشکلات فکری و تبیین ایدئولوژی اسلام.</p>
+      </div>
+      <p>امام یک جامعه، قدرتی است که هم حرکت جمعی و هم منش فردی افراد را رهبری می‌کند و در آنِ واحد، <strong>هم آموزگار دین و اخلاق است و هم فرمانروای زندگی و تلاش مردم</strong>. به همین بیان، پیامبر(ص) نیز امام است؛ پس از ایشان، جانشینی از آنِ علی بن ابی‌طالب(ع) و سپس امامان معصوم همان خاندان است.</p>
+      <p class="muted">شرط بنیادین: امام باید از سوی خدا معین و به‌وسیله‌ی پیامبر(ص) معرفی شده باشد. از شرایط امام: عصمت، تقوا، علم، معنویت و رفتار خداپسندانه با مردم.</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-justice.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-justice.webp" alt="ترازوی عدالت"></figure>
+      </div>
+    </section>
+
+    <section class="side side-wide">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">قلب فصل دوم — روی هر جنبه بزنید</div>
+      <h2>سه جنبه‌ی جدایی‌ناپذیر امامت</h2>
+      <div class="tab-btns" role="group" aria-label="سه جنبه امامت">
+        <button type="button" data-tab="0" class="active">۱ — رهبری سیاسی و اجتماعی</button>
+        <button type="button" data-tab="1">۲ — آموزش دین و اخلاق</button>
+        <button type="button" data-tab="2">۳ — ارشاد معنوی و روحی</button>
+      </div>
+      <div class="tab-panel" id="tab-panel">
+        <h3>رهبری سیاسی و اجتماعی</h3>
+        <p>اداره‌ی جامعه، نظم و نسق زندگی مردم و زمامداری؛ امام، فرمانروای زندگی و تلاش مردم است، نه فقط یک مرجع فکری.</p>
+      </div>
+      <p class="muted">اسلام این سه را از هم تفکیک نکرده است؛ امامت، آمیختگیِ همین سه مفهوم است.</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-stars.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-stars.webp" alt="آسمان پرستاره"></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">اشتباه رایج — و پاسخ کتاب</div>
+      <h2>چرا این سه جنبه جدا نمی‌شوند؟</h2>
+      <p>اشتباه رایج این است که گمان کنیم معصومین فقط به ذکر معارف دین پرداخته‌اند و سال‌ها دست روی دست گذاشته‌اند و کار سیاسی نکرده‌اند.</p>
+      <p>پاسخ کتاب: امامت <strong>سه جنبه دارد که از هم جدا ناپذیرند</strong>. کسی که امام را فقط معلم دین بداند، نیمی از امامت را ندیده است؛ و کسی که او را فقط سیاستمدار بداند، نیم دیگر را.</p>
+      <p>به همین دلیل، ائمه به‌محض اینکه بار امامت را تحویل می‌گرفتند، یکی از کارهایی که شروع می‌کردند، <strong>مبارزه و تلاش برای گرفتن حکومت</strong> بود — حتی وقتی این تلاش، سال‌ها به سکوت، صبر یا کار نیمه‌مخفی می‌انجامید.</p>
+      <p class="muted">سکوت دوره‌ی اول هم «کناره‌گیری» نبود: امیرالمؤمنین(ع) در نامه‌ی ۶۲ نهج‌البلاغه می‌گوید وقتی دید گروه‌هایی از اسلام برگشته‌اند، به پا خاست تا رخنه‌ای در اسلام پدید نیاید.</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-stillwater.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-stillwater.webp" alt="آب آرام در سپیده‌دم"></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">چهار دوره‌ی جریان امامت</div>
+      <h2>دوره‌ها در عمل: یک هدف، چهار موضع</h2>
+      <ul>
+        <li><strong>۱. سکوت و همکاری (۱۱–۳۵، ۲۵ سال):</strong> صبر امیرالمؤمنین(ع) برای حفظ اصل اسلام؛ کمک فعال به جامعه، نه کناره‌گیری.</li>
+        <li><strong>۲. به قدرت رسیدن (۳۵–۴۱):</strong> چهار سال و نه ماه خلافت امیرالمؤمنین(ع) و چند ماه خلافت امام حسن(ع)؛ درخشان‌ترین سال‌های حکومت اسلامی، با عدالت مطلق و قاطعیت.</li>
+        <li><strong>۳. تلاش سازنده‌ی کوتاه‌مدت (۴۱–۶۱):</strong> پس از صلح امام حسن(ع)، کار نیمه‌مخفی شیعه برای بازگرداندن قدرت در فرصت مناسب آغاز شد.</li>
+        <li><strong>۴. تلاش درازمدت (۶۱–۲۶۰، نزدیک دو قرن):</strong> ادامه‌ی همان روش، با صدها روش مناسب زمان؛ شیعه جریانی کوچک اما عمیق و پایدار ماند و با کشتن امام، جریان امامت نابود نشد.</li>
+      </ul>
+      <p class="muted">دوره‌ی دوم، اسوه و نمونه‌ای شد برای حکومتی که امامان در دو قرن بعد، همواره به آن فرا می‌خواندند و در راهش تلاش می‌کردند.</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-lattice.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-lattice.webp" alt="نور از پشت پنجره‌ی مشبک"></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">هدف و روش</div>
+      <h2>مبارزه‌ای سیاسی، با هدفی سیاسی</h2>
+      <p>مبارزات ائمه در این ۲۵۰ سال، فقط مبارزه‌ی علمی و اعتقادی و کلامی نبود؛ همچنین یک مبارزه‌ی مسلحانه نبود؛ بلکه <strong>یک مبارزه‌ی سیاسیِ حاد بود، با هدف سیاسی که همان تشکیل «حکومت اسلامی» است</strong>.</p>
+      <p>وقتی ائمه دیدند اسلام به غربت افتاده است، دو هدف اصولی را در پیش گرفتند:</p>
+      <ul>
+        <li><strong>تبیین اسلام به شکل درست:</strong> تفسیر حقیقی قرآن و افشای تحریف‌ها؛</li>
+        <li><strong>تبیین مسئله‌ی امامت:</strong> گفتن اینکه امام چه شرایطی دارد — و اینکه آن کسی که این شرایط را دارد، امروز کیست.</li>
+      </ul>
+      <p class="muted">در جامعه‌ای که به امامت امام معصوم(ع) اداره شود، محور اصلی فضیلت و اخلاق است: تقوا، گذشت، ایثار، برادری، برابری و مهربانی.</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-flame.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-flame.webp" alt="شعله‌ای در تاریکی"></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">آزمون کوتاه — روی گزینه‌ی درست بزنید</div>
+      <h2>حالا نوبت شما: سه پرسش</h2>
+      <div class="quiz-q">۱. بازه‌ی زمانی «انسان ۲۵۰ ساله» کدام است؟</div>
+      <div class="quiz-opts" data-answer="0">
+        <button type="button">سال ۱۱ تا ۲۶۰ هجری</button>
+        <button type="button">سال ۱ تا ۲۵۰ هجری</button>
+        <button type="button">سال ۳۵ تا ۲۶۰ هجری</button>
+      </div>
+      <div class="quiz-q">۲. سه جنبه‌ی جدایی‌ناپذیر امامت کدام‌اند؟</div>
+      <div class="quiz-opts" data-answer="1">
+        <button type="button">عبادت، علم، سیاست</button>
+        <button type="button">رهبری سیاسی، آموزش دین و اخلاق، ارشاد معنوی و روحی</button>
+        <button type="button">جهاد، هجرت، حکومت</button>
+      </div>
+      <div class="quiz-q">۳. دوره‌ی سوم (۴۱ تا ۶۱ هجری) چه نام دارد؟</div>
+      <div class="quiz-opts" data-answer="2">
+        <button type="button">دوره‌ی سکوت و همکاری</button>
+        <button type="button">دوره‌ی به قدرت رسیدن</button>
+        <button type="button">تلاش سازنده‌ی کوتاه‌مدت</button>
+      </div>
+      <div class="quiz-msg" id="quiz-msg"></div>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-pattern.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-pattern.webp" alt=""></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">جمع‌بندی</div>
+      <h2>سه نکته‌ای که باید بماند</h2>
+      <ul>
+        <li><strong>۱. یک انسان، نه دوازده زندگی جدا:</strong> از سال ۱۱ تا ۲۶۰ هجری، ائمه یک حرکت مستمر با یک هدف بوده‌اند.</li>
+        <li><strong>۲. امامت، سه کارِ یکی است:</strong> رهبری سیاسی و اجتماعی، آموزش دین و اخلاق، و ارشاد معنوی و روحی — جدا شدنی نیستند.</li>
+        <li><strong>۳. هدف، حکومت اسلامی بود:</strong> مبارزه‌ی ائمه سیاسیِ حاد بود؛ تاکتیک‌ها عوض شدند — سکوت، حکومت، صلح، کار نیمه‌مخفی — اما جهت عوض نشد.</li>
+      </ul>
+      <p>پرسش برای بحث کلاس: اگر تاکتیک با شرایط عوض می‌شود اما هدف ثابت می‌ماند، مرز میان «عقب‌نشینیِ حکیمانه» و «دست کشیدن از هدف» کجاست؟</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-sunrise.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-sunrise.webp" alt="طلوع خورشید بر فراز شهر"></figure>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+      <div class="side-text">
+      <div class="kicker">پایان</div>
+      <h2>با تشکر از توجه شما</h2>
+      <p>انسان ۲۵۰ ساله — مقدمه و فصل دوم: امامت</p>
+      <p class="muted">منابع: کتاب «انسان ۲۵۰ ساله»، بیانات آیت‌الله خامنه‌ای درباره‌ی زندگی سیاسی ـ مبارزاتی ائمه‌ی معصومین(ع)، انتشارات صهبا؛ مقاله‌ی «امامت انسان ۲۵۰ ساله»، سید حسین مسعودی، مجله‌ی رشد، ۱۴۰۰/۰۷/۰۱؛ نهج‌البلاغه، نامه‌ی ۶۲.</p>
+      <p class="muted">ارائه‌دهندگان: ابوالفضل دهاقین و سعید مرتضی‌پور — درس اندیشه اسلامی ۲</p>
+      </div>
+<figure class="slide-img"><img class="bg" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-arch.webp" alt="" aria-hidden="true"><img class="main" src="https://iutbox.iut.ac.ir/public.php/dav/files/2QsY595PRagGgA5/img-arch.webp" alt="نور از طاق مسجد"></figure>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<nav class="deck-nav" aria-label="پیمایش اسلاید">
+  <button id="nav-prev" type="button" aria-label="قبلی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="nav-next" type="button" aria-label="بعدی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+</nav>
+  <div id="slide-count" aria-hidden="true"></div>
+
+<div class="deck-toolbar" role="toolbar" aria-label="ابزارها">
+  <button id="palette-btn" type="button" aria-label="پالت رنگی" aria-expanded="false" aria-controls="palette-panel" title="پالت رنگی"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></button>
+  <button id="toc-btn" type="button" aria-label="فهرست" title="فهرست"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+</div>
+<div class="palette-panel" id="palette-panel" role="listbox" aria-label="پالت‌های رنگی" hidden>
+  <div class="palette-panel-title">پالت رنگی</div>
+</div>
+
+<audio id="breeze-sound" preload="auto" src="https://iutbox.iut.ac.ir/public.php/dav/files/TieBTqc56r67d8Y"></audio>
+<script src="../biophysics/vendor/reveal.js/dist/reveal.js?v=1"></script>
+<script src="../biophysics/vendor/reveal.js/plugin/notes/notes.js?v=1"></script>
+<script src="../biophysics/assets/net.js?v=1"></script>
+<script src="../biophysics/assets/palette.js?v=1"></script>
+<script src="../biophysics/assets/deck.js?v=1"></script>
+<script src="../biophysics/assets/sand.js?v=1"></script>
+<script>
+(function () {
+  var tlData = [
+    { t: 'دوره‌ی اول — سکوت و همکاری (۲۵ سال)', p: 'جامعه‌ی نوپای اسلامی تاب دودستگی نداشت و انحراف هنوز آن‌قدر فاحش نبود که تحمل‌ناپذیر باشد؛ امیرالمؤمنین(ع) صبر پیشه کرد، اما سکوتش سکوتِ بی‌تفاوتی نبود — در همین سال‌ها فعالانه به اسلام و جامعه کمک می‌کرد.' },
+    { t: 'دوره‌ی دوم — به قدرت رسیدن (۴ سال و ۹ ماه + چند ماه)', p: 'خلافت امیرالمؤمنین(ع) و چند ماه خلافت امام حسن(ع)؛ با همه‌ی کوتاهی و دردسرهای یک حکومت انقلابی، درخشان‌ترین سال‌های حکومت اسلامی، با عدالت مطلق، قاطعیت و صراحت.' },
+    { t: 'دوره‌ی سوم — تلاش سازنده‌ی کوتاه‌مدت (۴۱ تا ۶۱)', p: 'پس از صلح امام حسن(ع)، کار نیمه‌مخفی شیعه برای بازگرداندن قدرت به خاندان پیامبر در فرصت مناسب آغاز شد؛ با پایان زندگی معاویه، این فرصت چندان دور به نظر نمی‌رسید.' },
+    { t: 'دوره‌ی چهارم — تلاش درازمدت (۶۱ تا ۲۶۰، نزدیک دو قرن)', p: 'تعقیب و ادامه‌ی همان روش در برنامه‌ای درازمدت، با پیروزی‌ها و شکست‌ها؛ شیعه جریانی کوچک اما عمیق و پایدار ماند و خلفای اموی و عباسی با کشتن امام، جریان امامت را نابود نکردند.' }
+  ];
+  var tlPanel = document.getElementById('tl-panel');
+  document.querySelectorAll('.tl-btns button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.tl-btns button').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var d = tlData[+btn.getAttribute('data-tl')];
+      tlPanel.innerHTML = '<h3>' + d.t + '</h3><p>' + d.p + '</p>';
+    });
+  });
+  var tabData = [
+    { t: 'رهبری سیاسی و اجتماعی', p: 'اداره‌ی جامعه، نظم و نسق زندگی مردم و زمامداری؛ امام، فرمانروای زندگی و تلاش مردم است، نه فقط یک مرجع فکری.' },
+    { t: 'آموزش دین و اخلاق', p: 'تعلیم معارف دین، تفسیر حقیقی قرآن و گره‌گشایی از مشکلات فکری مردم؛ امام، آموزگار دین و اخلاق است.' },
+    { t: 'ارشاد معنوی و روحی', p: 'تهذیب روح، تربیت اخلاقی و هدایت معنوی؛ امام، قافله‌سالار انسان‌ها به سوی مقامات انسانی است — راهی که جز با عبودیت و عنایت معنوی میسر نمی‌شود.' }
+  ];
+  var tabPanel = document.getElementById('tab-panel');
+  document.querySelectorAll('.tab-btns button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.tab-btns button').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var d = tabData[+btn.getAttribute('data-tab')];
+      tabPanel.innerHTML = '<h3>' + d.t + '</h3><p>' + d.p + '</p>';
+    });
+  });
+  var score = 0, answered = 0;
+  var msg = document.getElementById('quiz-msg');
+  document.querySelectorAll('.quiz-opts').forEach(function (group) {
+    var correct = +group.getAttribute('data-answer');
+    group.querySelectorAll('button').forEach(function (btn, i) {
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        group.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+        if (i === correct) { btn.classList.add('correct'); score++; }
+        else { btn.classList.add('wrong'); group.querySelectorAll('button')[correct].classList.add('correct'); }
+        answered++;
+        msg.textContent = answered < 3 ? 'پاسخ ثبت شد؛ سراغ پرسش بعد بروید.' : ('پایان آزمون: ' + score + ' پاسخ درست از ۳ پرسش.');
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
